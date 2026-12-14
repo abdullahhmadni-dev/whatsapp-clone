@@ -34,6 +34,10 @@ $userName = $currentUser['phone_number'];
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/auth.css">
+<link rel="stylesheet" href="assets/css/chat.css">
+<link rel="stylesheet" href="assets/css/responsive.css">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
@@ -46,7 +50,11 @@ $userName = $currentUser['phone_number'];
     box-sizing: border-box;
     font-family: Arial, sans-serif;
 }
-
+<script src="assets/js/app.js"></script>
+<script src="assets/js/chat.js"></script>
+<script src="assets/js/contacts.js"></script>
+<script src="assets/js/notifications.js"></script>
+<script src="assets/js/calls.js"></script>
 body {
     background: #d1d7db;
     height: 100vh;
