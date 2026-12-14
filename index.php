@@ -1,10 +1,34 @@
 
 <?php
-session_start();
 
-// Temporary demo user.
-// Authentication will be connected later.
-$userName = $_SESSION['username'] ?? 'Guest User';
+require_once 'config/database.php';
+
+// Only authenticated users can access this page.
+require_login();
+
+// Fetch logged-in user's information.
+$stmt = $pdo->prepare(
+    "SELECT id, phone_number
+     FROM users
+     WHERE id = ? AND is_verified = 1
+     LIMIT 1"
+);
+
+$stmt->execute([$_SESSION['user_id']]);
+
+$currentUser = $stmt->fetch();
+
+if (!$currentUser) {
+    $_SESSION = [];
+    session_destroy();
+
+    header('Location: login.php');
+    exit;
+}
+
+// Temporary display name until Profile module is developed.
+$userName = $currentUser['phone_number'];
+
 ?>
 
 <!DOCTYPE html>
@@ -240,6 +264,31 @@ body {
     background: #064c44;
 }
 
+/* ACCOUNT MENU */
+
+.account-menu {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.account-menu form {
+    margin: 0;
+}
+
+.logout-btn {
+    background: #075e54;
+    color: white;
+    border: none;
+    padding: 9px 12px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.logout-btn:hover {
+    background: #064c44;
+}
+
 /* EMPTY / RESPONSIVE */
 
 @media(max-width: 700px) {
@@ -257,6 +306,11 @@ body {
     .chat-area {
         display: none;
     }
+
+    .logout-btn {
+        font-size: 12px;
+        padding: 8px;
+    }
 }
 </style>
 </head>
@@ -270,50 +324,91 @@ body {
     <div class="sidebar">
 
         <div class="header">
+
             <h2>WhatsApp</h2>
-            <div class="profile">
-                <?php echo strtoupper(substr(htmlspecialchars($userName), 0, 1)); ?>
+
+            <div class="account-menu">
+
+                <div class="profile"
+                     title="<?= e($userName) ?>">
+
+                    <?= e(strtoupper(substr($userName, 0, 1))) ?>
+
+                </div>
+
+                <form action="logout.php" method="POST">
+
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="<?= e(csrf_token()) ?>"
+                    >
+
+                    <button class="logout-btn" type="submit">
+                        Logout
+                    </button>
+
+                </form>
+
             </div>
+
         </div>
 
         <div class="search">
+
             <input
                 type="text"
                 id="searchChat"
                 placeholder="Search or start a new chat..."
             >
+
         </div>
 
         <div class="chat-list" id="chatList">
 
-            <div class="chat-item active" data-name="Ali Ahmed"
-                 onclick="openChat('Ali Ahmed', 'A')">
+            <!-- Temporary demo contacts -->
+
+            <div class="chat-item active"
+                 data-name="Ali Ahmed"
+                 onclick="openChat('Ali Ahmed', 'A', this)">
+
                 <div class="avatar">A</div>
+
                 <div class="chat-info">
                     <h4>Ali Ahmed</h4>
                     <p>Hey! How are you?</p>
                 </div>
+
             </div>
 
-            <div class="chat-item" data-name="Sara Khan"
-                 onclick="openChat('Sara Khan', 'S')">
+            <div class="chat-item"
+                 data-name="Sara Khan"
+                 onclick="openChat('Sara Khan', 'S', this)">
+
                 <div class="avatar">S</div>
+
                 <div class="chat-info">
                     <h4>Sara Khan</h4>
                     <p>See you tomorrow!</p>
                 </div>
+
             </div>
 
-            <div class="chat-item" data-name="Ahmed Raza"
-                 onclick="openChat('Ahmed Raza', 'A')">
+            <div class="chat-item"
+                 data-name="Ahmed Raza"
+                 onclick="openChat('Ahmed Raza', 'A', this)">
+
                 <div class="avatar">A</div>
+
                 <div class="chat-info">
                     <h4>Ahmed Raza</h4>
                     <p>Thank you!</p>
                 </div>
+
             </div>
 
         </div>
+
     </div>
 
     <!-- CHAT WINDOW -->
@@ -321,11 +416,14 @@ body {
     <div class="chat-area">
 
         <div class="chat-header">
+
             <div class="avatar" id="chatAvatar">A</div>
+
             <div>
                 <h4 id="chatName">Ali Ahmed</h4>
                 <p>Demo conversation</p>
             </div>
+
         </div>
 
         <div class="messages" id="messages">
@@ -367,28 +465,33 @@ body {
 
 // Open selected conversation
 
-function openChat(name, initial) {
+function openChat(name, initial, element) {
 
     document.getElementById("chatName").textContent = name;
 
     document.getElementById("chatAvatar").textContent = initial;
 
-    document.getElementById("messages").innerHTML = "";
+    const messages = document.getElementById("messages");
+
+    messages.innerHTML = "";
 
     document.querySelectorAll(".chat-item").forEach(item => {
         item.classList.remove("active");
     });
 
-    event.currentTarget.classList.add("active");
+    element.classList.add("active");
 
-    document.getElementById("messages").innerHTML =
-        '<div class="message received">Start a conversation with ' +
-        name +
-        '<span class="message-time">Now</span></div>';
+    const message = document.createElement("div");
+
+    message.className = "message received";
+
+    message.textContent = "Start a conversation with " + name;
+
+    messages.appendChild(message);
 }
 
 
-// Send message (frontend demo)
+// Send message (frontend demo only)
 
 function sendMessage() {
 
@@ -417,11 +520,11 @@ function sendMessage() {
 
     message.appendChild(time);
 
-    document.getElementById("messages").appendChild(message);
+    const messages = document.getElementById("messages");
+
+    messages.appendChild(message);
 
     input.value = "";
-
-    const messages = document.getElementById("messages");
 
     messages.scrollTop = messages.scrollHeight;
 }
@@ -432,9 +535,11 @@ function sendMessage() {
 document.getElementById("messageInput").addEventListener(
     "keydown",
     function(event) {
+
         if (event.key === "Enter") {
             sendMessage();
         }
+
     }
 );
 
