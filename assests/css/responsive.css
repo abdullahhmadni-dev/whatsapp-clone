@@ -1,0 +1,34 @@
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .sidebar {
+        width: 100%;
+    }
+
+    .chat-area {
+        width: 100%;
+    }
+
+    .chat-container {
+        flex-direction: column;
+    }
+
+    .chat-header {
+        padding: 12px;
+    }
+
+    .message {
+        max-width: 85%;
+    }
+}
+
+@media (max-width: 480px) {
+    .auth-container {
+        margin: 25px 12px;
+        padding: 20px;
+    }
+
+    .app-logo h2 {
+        font-size: 18px;
+    }
+}

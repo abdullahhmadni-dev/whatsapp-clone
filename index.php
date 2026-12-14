@@ -259,8 +259,13 @@ body {
     }
 }
 </style>
+<link rel="stylesheet" href="assets/css/style.css">
+<link rel="stylesheet" href="assets/css/chat.css">
+<link rel="stylesheet" href="assets/css/responsive.css">
 </head>
-
+<script src="assets/js/app.js"></script>
+<script src="assets/js/chat.js"></script>
+<script src="assets/js/contacts.js"></script>
 <body>
 
 <div class="app">
