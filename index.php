@@ -1,338 +1,337 @@
 
 <?php
 
-require_once 'config/database.php';
+require_once __DIR__ . '/config/database.php';
 
-// Only authenticated users can access this page.
-require_login();
-
-// Fetch logged-in user's information.
-$stmt = $pdo->prepare(
-    "SELECT id, phone_number
-     FROM users
-     WHERE id = ? AND is_verified = 1
-     LIMIT 1"
-);
-
-$stmt->execute([$_SESSION['user_id']]);
-
-$currentUser = $stmt->fetch();
-
-if (!$currentUser) {
-    $_SESSION = [];
-    session_destroy();
-
-    header('Location: login.php');
-    exit;
+// Check login session.
+if (empty($_SESSION['user_id'])) {
+    redirect('auth/login.php');
 }
 
-// Temporary display name until Profile module is developed.
-$userName = $currentUser['phone_number'];
+// Fetch logged-in user.
+try {
+
+    $stmt = $conn->prepare(
+        "SELECT id, phone_number, display_name
+         FROM users
+         WHERE id = ? AND is_verified = 1
+         LIMIT 1"
+    );
+
+    $stmt->execute([(int) $_SESSION['user_id']]);
+
+    $currentUser = $stmt->fetch();
+
+    if (!$currentUser) {
+        $_SESSION = [];
+        session_destroy();
+
+        redirect('auth/login.php');
+    }
+
+} catch (PDOException $e) {
+
+    error_log($e->getMessage());
+
+    exit('Unable to load your account. Please try again.');
+}
+
+// Display name.
+$userName = !empty($currentUser['display_name'])
+    ? $currentUser['display_name']
+    : $currentUser['phone_number'];
 
 ?>
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
+
+    <meta charset="UTF-8">
+
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>WhatsApp Clone</title>
+
     <link rel="stylesheet" href="assets/css/style.css">
-<link rel="stylesheet" href="assets/css/auth.css">
-<link rel="stylesheet" href="assets/css/chat.css">
-<link rel="stylesheet" href="assets/css/responsive.css">
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="stylesheet" href="assets/css/auth.css">
+    <link rel="stylesheet" href="assets/css/chat.css">
+    <link rel="stylesheet" href="assets/css/responsive.css">
 
-<title>WhatsApp Clone</title>
+    <style>
 
-<style>
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Arial, sans-serif;
-}
-<script src="assets/js/app.js"></script>
-<script src="assets/js/chat.js"></script>
-<script src="assets/js/contacts.js"></script>
-<script src="assets/js/notifications.js"></script>
-<script src="assets/js/calls.js"></script>
-body {
-    background: #d1d7db;
-    height: 100vh;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-}
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
 
-.app {
-    width: 95%;
-    height: 95vh;
-    background: white;
-    display: flex;
-    overflow: hidden;
-    border-radius: 8px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-}
+        body {
+            background: #d1d7db;
+            height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
 
-/* SIDEBAR */
+        .app {
+            width: 95%;
+            height: 95vh;
+            background: white;
+            display: flex;
+            overflow: hidden;
+            border-radius: 8px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+        }
 
-.sidebar {
-    width: 35%;
-    min-width: 300px;
-    border-right: 1px solid #ddd;
-    display: flex;
-    flex-direction: column;
-}
+        .sidebar {
+            width: 35%;
+            min-width: 300px;
+            border-right: 1px solid #ddd;
+            display: flex;
+            flex-direction: column;
+        }
 
-.header {
-    height: 65px;
-    background: #f0f2f5;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 18px;
-}
+        .header {
+            height: 65px;
+            background: #f0f2f5;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 18px;
+        }
 
-.header h2 {
-    color: #075e54;
-    font-size: 21px;
-}
+        .header h2 {
+            color: #075e54;
+            font-size: 21px;
+        }
 
-.profile {
-    width: 40px;
-    height: 40px;
-    background: #d9e7e5;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    color: #075e54;
-}
+        .profile {
+            width: 40px;
+            height: 40px;
+            background: #d9e7e5;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: #075e54;
+        }
 
-.search {
-    padding: 12px;
-    background: white;
-}
+        .search {
+            padding: 12px;
+            background: white;
+        }
 
-.search input {
-    width: 100%;
-    padding: 12px;
-    border: none;
-    outline: none;
-    border-radius: 8px;
-    background: #f0f2f5;
-    font-size: 14px;
-}
+        .search input {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            outline: none;
+            border-radius: 8px;
+            background: #f0f2f5;
+            font-size: 14px;
+        }
 
-.chat-list {
-    overflow-y: auto;
-    flex: 1;
-}
+        .chat-list {
+            overflow-y: auto;
+            flex: 1;
+        }
 
-.chat-item {
-    display: flex;
-    align-items: center;
-    padding: 14px;
-    gap: 12px;
-    cursor: pointer;
-    border-bottom: 1px solid #f0f0f0;
-}
+        .chat-item {
+            display: flex;
+            align-items: center;
+            padding: 14px;
+            gap: 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f0f0;
+        }
 
-.chat-item:hover,
-.chat-item.active {
-    background: #f0f2f5;
-}
+        .chat-item:hover,
+        .chat-item.active {
+            background: #f0f2f5;
+        }
 
-.avatar {
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: #dce8e5;
-    color: #075e54;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    flex-shrink: 0;
-}
+        .avatar {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: #dce8e5;
+            color: #075e54;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+        }
 
-.chat-info {
-    flex: 1;
-    min-width: 0;
-}
+        .chat-info {
+            flex: 1;
+            min-width: 0;
+        }
 
-.chat-info h4 {
-    font-size: 15px;
-    margin-bottom: 6px;
-}
+        .chat-info h4 {
+            font-size: 15px;
+            margin-bottom: 6px;
+        }
 
-.chat-info p {
-    font-size: 13px;
-    color: #667781;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
+        .chat-info p {
+            font-size: 13px;
+            color: #667781;
+            overflow: hidden;
+            white-space: nowrap;
+            text-overflow: ellipsis;
+        }
 
-/* CHAT AREA */
+        .chat-area {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: #efeae2;
+            min-width: 0;
+        }
 
-.chat-area {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    background: #efeae2;
-    min-width: 0;
-}
+        .chat-header {
+            height: 65px;
+            background: #f0f2f5;
+            display: flex;
+            align-items: center;
+            padding: 10px 18px;
+            gap: 12px;
+        }
 
-.chat-header {
-    height: 65px;
-    background: #f0f2f5;
-    display: flex;
-    align-items: center;
-    padding: 10px 18px;
-    gap: 12px;
-}
+        .chat-header h4 {
+            font-size: 15px;
+        }
 
-.chat-header h4 {
-    font-size: 15px;
-}
+        .chat-header p {
+            font-size: 12px;
+            color: #667781;
+            margin-top: 4px;
+        }
 
-.chat-header p {
-    font-size: 12px;
-    color: #667781;
-    margin-top: 4px;
-}
+        .messages {
+            flex: 1;
+            padding: 25px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
 
-.messages {
-    flex: 1;
-    padding: 25px;
-    overflow-y: auto;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
+        .message {
+            max-width: 70%;
+            padding: 11px 14px;
+            border-radius: 9px;
+            font-size: 14px;
+            line-height: 1.5;
+            word-break: break-word;
+        }
 
-.message {
-    max-width: 70%;
-    padding: 11px 14px;
-    border-radius: 9px;
-    font-size: 14px;
-    line-height: 1.5;
-    word-break: break-word;
-}
+        .received {
+            background: white;
+            align-self: flex-start;
+        }
 
-.received {
-    background: white;
-    align-self: flex-start;
-}
+        .sent {
+            background: #d9fdd3;
+            align-self: flex-end;
+        }
 
-.sent {
-    background: #d9fdd3;
-    align-self: flex-end;
-}
+        .message-time {
+            display: block;
+            font-size: 10px;
+            color: #667781;
+            text-align: right;
+            margin-top: 5px;
+        }
 
-.message-time {
-    display: block;
-    font-size: 10px;
-    color: #667781;
-    text-align: right;
-    margin-top: 5px;
-}
+        .message-input {
+            min-height: 65px;
+            background: #f0f2f5;
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            gap: 10px;
+        }
 
-/* MESSAGE INPUT */
+        .message-input input {
+            flex: 1;
+            padding: 13px;
+            border: none;
+            outline: none;
+            border-radius: 8px;
+            font-size: 14px;
+        }
 
-.message-input {
-    min-height: 65px;
-    background: #f0f2f5;
-    display: flex;
-    align-items: center;
-    padding: 10px 15px;
-    gap: 10px;
-}
+        .message-input button {
+            border: none;
+            background: #075e54;
+            color: white;
+            padding: 13px 19px;
+            border-radius: 8px;
+            cursor: pointer;
+        }
 
-.message-input input {
-    flex: 1;
-    padding: 13px;
-    border: none;
-    outline: none;
-    border-radius: 8px;
-    font-size: 14px;
-}
+        .message-input button:hover {
+            background: #064c44;
+        }
 
-.message-input button {
-    border: none;
-    background: #075e54;
-    color: white;
-    padding: 13px 19px;
-    border-radius: 8px;
-    cursor: pointer;
-}
+        .account-menu {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
 
-.message-input button:hover {
-    background: #064c44;
-}
+        .account-menu form {
+            margin: 0;
+        }
 
-/* ACCOUNT MENU */
+        .logout-btn {
+            background: #075e54;
+            color: white;
+            border: none;
+            padding: 9px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
 
-.account-menu {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
+        .logout-btn:hover {
+            background: #064c44;
+        }
 
-.account-menu form {
-    margin: 0;
-}
+        @media(max-width: 700px) {
 
-.logout-btn {
-    background: #075e54;
-    color: white;
-    border: none;
-    padding: 9px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-}
+            .app {
+                width: 100%;
+                height: 100vh;
+                border-radius: 0;
+            }
 
-.logout-btn:hover {
-    background: #064c44;
-}
+            .sidebar {
+                width: 100%;
+                min-width: 0;
+            }
 
-/* EMPTY / RESPONSIVE */
+            .chat-area {
+                display: none;
+            }
 
-@media(max-width: 700px) {
-    .app {
-        width: 100%;
-        height: 100vh;
-        border-radius: 0;
-    }
+            .logout-btn {
+                font-size: 12px;
+                padding: 8px;
+            }
+        }
 
-    .sidebar {
-        width: 100%;
-        min-width: 0;
-    }
+    </style>
 
-    .chat-area {
-        display: none;
-    }
-
-    .logout-btn {
-        font-size: 12px;
-        padding: 8px;
-    }
-}
-</style>
-<link rel="stylesheet" href="assets/css/style.css">
-<link rel="stylesheet" href="assets/css/chat.css">
-<link rel="stylesheet" href="assets/css/responsive.css">
 </head>
-<script src="assets/js/app.js"></script>
-<script src="assets/js/chat.js"></script>
-<script src="assets/js/contacts.js"></script>
+
 <body>
 
 <div class="app">
-
-    <!-- SIDEBAR -->
 
     <div class="sidebar">
 
@@ -349,7 +348,7 @@ body {
 
                 </div>
 
-                <form action="logout.php" method="POST">
+                <form action="auth/logout.php" method="POST">
 
                     <input
                         type="hidden"
@@ -378,8 +377,6 @@ body {
         </div>
 
         <div class="chat-list" id="chatList">
-
-            <!-- Temporary demo contacts -->
 
             <div class="chat-item active"
                  data-name="Ali Ahmed"
@@ -423,8 +420,6 @@ body {
         </div>
 
     </div>
-
-    <!-- CHAT WINDOW -->
 
     <div class="chat-area">
 
@@ -474,9 +469,15 @@ body {
 
 </div>
 
+<script src="assets/js/app.js"></script>
+<script src="assets/js/chat.js"></script>
+<script src="assets/js/contacts.js"></script>
+<script src="assets/js/notifications.js"></script>
+<script src="assets/js/calls.js"></script>
+
 <script>
 
-// Open selected conversation
+// Open selected conversation.
 
 function openChat(name, initial, element) {
 
@@ -504,7 +505,7 @@ function openChat(name, initial, element) {
 }
 
 
-// Send message (frontend demo only)
+// Send message (frontend demo only).
 
 function sendMessage() {
 
@@ -543,7 +544,7 @@ function sendMessage() {
 }
 
 
-// Enter key to send message
+// Enter key to send message.
 
 document.getElementById("messageInput").addEventListener(
     "keydown",
@@ -557,7 +558,7 @@ document.getElementById("messageInput").addEventListener(
 );
 
 
-// Search conversations
+// Search conversations.
 
 document.getElementById("searchChat").addEventListener(
     "input",

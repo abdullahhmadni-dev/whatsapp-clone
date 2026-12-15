@@ -1,9 +1,10 @@
+
 <?php
 
 require_once __DIR__ . '/../config/database.php';
 
 if (!empty($_SESSION['user_id'])) {
-    redirect('index.php');
+    redirect('../index.php');
 }
 
 $error = '';
@@ -24,9 +25,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
 
             $stmt = $conn->prepare(
-                "SELECT id, phone, password_hash, is_verified
+                "SELECT id, phone_number, password_hash
                  FROM users
-                 WHERE phone = ?
+                 WHERE phone_number = ?
                  LIMIT 1"
             );
 
@@ -34,29 +35,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $user = $stmt->fetch();
 
-            if (!$user || !password_verify($password, $user['password_hash'])) {
+            if (
+                !$user ||
+                !password_verify($password, $user['password_hash'])
+            ) {
 
                 $error = 'Invalid phone number or password.';
-
-            } elseif (!(int) $user['is_verified']) {
-
-                $_SESSION['pending_user_id'] = (int) $user['id'];
-
-                redirect('verify_otp.php');
 
             } else {
 
                 session_regenerate_id(true);
 
                 $_SESSION['user_id'] = (int) $user['id'];
-                $_SESSION['phone'] = $user['phone'];
+                $_SESSION['phone'] = $user['phone_number'];
 
-                redirect('index.php');
+                redirect('../index.php');
             }
 
         } catch (PDOException $e) {
 
             error_log($e->getMessage());
+
             $error = 'Something went wrong. Please try again.';
         }
     }
@@ -193,10 +192,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <p class="subtitle">Login to your account</p>
 
     <?php if ($error): ?>
-        <div class="error"><?= e($error) ?></div>
+        <div class="error">
+            <?= e($error) ?>
+        </div>
     <?php endif; ?>
 
-    <form method="POST" action="">
+    <form method="POST">
 
         <input
             type="hidden"

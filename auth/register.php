@@ -1,10 +1,10 @@
+
 <?php
 
 require_once __DIR__ . '/../config/database.php';
-require_once __DIR__ . '/../config/sms.php';
 
 if (!empty($_SESSION['user_id'])) {
-    redirect('index.php');
+    redirect('../index.php');
 }
 
 $error = '';
@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!preg_match('/^\+[1-9][0-9]{7,14}$/', $phone)) {
 
-        $error = 'Enter a valid phone number with country code. Example: +923001234567';
+        $error = 'Enter a valid phone number. Example: +923001234567';
 
     } elseif (strlen($password) < 8) {
 
@@ -34,100 +34,53 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
 
             $checkUser = $conn->prepare(
-                "SELECT id FROM users WHERE phone = ? LIMIT 1"
+                "SELECT id FROM users
+                 WHERE phone_number = ?
+                 LIMIT 1"
             );
 
             $checkUser->execute([$phone]);
 
             if ($checkUser->fetch()) {
 
-                $error = 'This phone number is already registered. Please login instead.';
+                $error = 'This phone number is already registered. Please login.';
 
             } else {
 
-                $otp = (string) random_int(100000, 999999);
+                $username = $phone;
 
                 $passwordHash = password_hash(
                     $password,
                     PASSWORD_DEFAULT
                 );
 
-                $otpHash = password_hash(
-                    $otp,
-                    PASSWORD_DEFAULT
+                $stmt = $conn->prepare(
+                    "INSERT INTO users
+                    (phone_number, username, password_hash, is_verified)
+                    VALUES (?, ?, ?, 1)"
                 );
 
-                $expiresAt = gmdate(
-                    'Y-m-d H:i:s',
-                    time() + 300
-                );
-
-                $resendAfter = gmdate(
-                    'Y-m-d H:i:s',
-                    time() + 60
-                );
-
-                $conn->beginTransaction();
-
-                $insertUser = $conn->prepare(
-                    "INSERT INTO users (phone, password_hash, is_verified)
-                     VALUES (?, ?, 0)"
-                );
-
-                $insertUser->execute([
+                $stmt->execute([
                     $phone,
+                    $username,
                     $passwordHash
                 ]);
 
                 $userId = (int) $conn->lastInsertId();
 
-                $insertOtp = $conn->prepare(
-                    "INSERT INTO otp_verifications
-                    (user_id, otp_hash, expires_at, attempts, resend_after)
-                    VALUES (?, ?, ?, 0, ?)"
-                );
-
-                $insertOtp->execute([
-                    $userId,
-                    $otpHash,
-                    $expiresAt,
-                    $resendAfter
-                ]);
-
-                $message = "Your WhatsApp Clone verification code is: $otp";
-
-                if (!sendSms($phone, $message)) {
-                    throw new Exception('Unable to save OTP.');
-                }
-
-                $conn->commit();
-
                 session_regenerate_id(true);
 
-                $_SESSION['pending_user_id'] = $userId;
+                $_SESSION['user_id'] = $userId;
+                $_SESSION['phone'] = $phone;
 
-                redirect('verify_otp.php');
+                redirect('../index.php');
             }
 
         } catch (PDOException $e) {
 
-            if ($conn->inTransaction()) {
-                $conn->rollBack();
-            }
-
             error_log($e->getMessage());
 
             $error = 'Registration failed. Please try again.';
-
-        } catch (Exception $e) {
-
-            if ($conn->inTransaction()) {
-                $conn->rollBack();
-            }
-
-            error_log($e->getMessage());
-
-            $error = 'Unable to generate verification code. Please try again.';
         }
     }
 }
@@ -240,10 +193,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <p class="subtitle">Join WhatsApp Clone</p>
 
     <?php if ($error): ?>
-        <div class="error"><?= e($error) ?></div>
+        <div class="error">
+            <?= e($error) ?>
+        </div>
     <?php endif; ?>
 
-    <form method="POST" action="">
+    <form method="POST">
 
         <input
             type="hidden"
