@@ -1,17 +1,20 @@
+
 <?php
 
-require_once 'config/database.php';
+require_once __DIR__ . '/../config/database.php';
 
+// Logout only through POST request.
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    redirect('index.php');
+    redirect('login.php');
 }
 
+// Verify CSRF token.
 verify_csrf();
 
-// Clear all session data
+// Clear session data.
 $_SESSION = [];
 
-// Delete session cookie
+// Delete session cookie.
 if (ini_get('session.use_cookies')) {
 
     $params = session_get_cookie_params();
@@ -27,7 +30,8 @@ if (ini_get('session.use_cookies')) {
     );
 }
 
-// Destroy session
+// Destroy session.
 session_destroy();
 
+// Return to login page.
 redirect('login.php');
