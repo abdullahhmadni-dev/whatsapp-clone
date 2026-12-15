@@ -59,7 +59,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             } else {
 
-                // Find registered user.
                 $findUser = $conn->prepare(
                     "SELECT id, phone_number, display_name
                      FROM users
@@ -81,7 +80,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 } else {
 
-                    // Check duplicate.
                     $check = $conn->prepare(
                         "SELECT id FROM contacts
                          WHERE user_id = ?
@@ -166,7 +164,7 @@ if (isset($_GET['contact_removed'])) {
     $success = 'Contact removed successfully.';
 }
 
-// Fetch only this user's saved contacts.
+// Fetch saved contacts.
 try {
 
     $contactsStmt = $conn->prepare(
@@ -187,7 +185,6 @@ try {
     );
 
     $contactsStmt->execute([$userId]);
-
     $contacts = $contactsStmt->fetchAll();
 
 } catch (PDOException $e) {
@@ -246,6 +243,7 @@ body {
     border-right: 1px solid #ddd;
     display: flex;
     flex-direction: column;
+    flex-shrink: 0;
 }
 
 .header {
@@ -279,6 +277,7 @@ body {
     font-weight: bold;
     color: #075e54;
     overflow: hidden;
+    flex-shrink: 0;
 }
 
 .profile img,
@@ -376,19 +375,45 @@ body {
 .chat-list {
     overflow-y: auto;
     flex: 1;
+    min-height: 0;
 }
 
 .chat-item {
     display: flex;
     align-items: center;
+    width: 100%;
+    min-width: 0;
     padding: 13px;
     gap: 12px;
     border-bottom: 1px solid #f0f0f0;
 }
 
-.chat-item:hover,
-.chat-item.active {
+.chat-item:hover {
     background: #f0f2f5;
+}
+
+.open-chat-form {
+    flex: 1;
+    min-width: 0;
+    margin: 0;
+}
+
+.open-chat-btn {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0;
+    border: none;
+    background: transparent;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+    min-width: 0;
+}
+
+.open-chat-btn:hover .chat-info h4 {
+    color: #075e54;
 }
 
 .avatar {
@@ -425,6 +450,7 @@ body {
 
 .remove-form {
     margin-left: auto;
+    flex-shrink: 0;
 }
 
 .remove-btn {
@@ -640,9 +666,7 @@ body {
 
                 <div class="empty">
                     You haven't saved any contacts yet.
-
                     <br><br>
-
                     Add a registered phone number to get started.
                 </div>
 
@@ -666,28 +690,57 @@ body {
                         data-phone="<?= e($contact['phone_number']) ?>"
                     >
 
-                        <div class="avatar">
+                        <!-- Click contact to open chat -->
+                        <form
+                            method="POST"
+                            action="chats/open_chat.php"
+                            class="open-chat-form"
+                        >
 
-                            <?php if (!empty($contact['profile_picture'])): ?>
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="<?= e(csrf_token()) ?>"
+                            >
 
-                                <img src="<?= e($contact['profile_picture']) ?>" alt="">
+                            <input
+                                type="hidden"
+                                name="contact_user_id"
+                                value="<?= (int) $contact['user_id'] ?>"
+                            >
 
-                            <?php else: ?>
+                            <button type="submit" class="open-chat-btn">
 
-                                <?= e($initial) ?>
+                                <div class="avatar">
 
-                            <?php endif; ?>
+                                    <?php if (!empty($contact['profile_picture'])): ?>
 
-                        </div>
+                                        <img
+                                            src="<?= e($contact['profile_picture']) ?>"
+                                            alt=""
+                                        >
 
-                        <div class="chat-info">
+                                    <?php else: ?>
 
-                            <h4><?= e($name) ?></h4>
+                                        <?= e($initial) ?>
 
-                            <p><?= e($contact['phone_number']) ?></p>
+                                    <?php endif; ?>
 
-                        </div>
+                                </div>
 
+                                <div class="chat-info">
+
+                                    <h4><?= e($name) ?></h4>
+
+                                    <p><?= e($contact['phone_number']) ?></p>
+
+                                </div>
+
+                            </button>
+
+                        </form>
+
+                        <!-- Remove contact -->
                         <form
                             method="POST"
                             action="index.php"
@@ -750,13 +803,9 @@ body {
 
             <p>
                 Your contacts will appear on the left side.
-
                 <br>
-
                 Add a registered phone number to start building your contact list.
-
                 <br><br>
-
                 Messaging will be connected in the next development stage.
             </p>
 
