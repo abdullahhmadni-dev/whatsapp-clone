@@ -13,13 +13,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     verify_csrf();
 
+    // This value is submitted in international E.164 format.
     $phone = trim($_POST['phone'] ?? '');
     $password = $_POST['password'] ?? '';
     $confirmPassword = $_POST['confirm_password'] ?? '';
 
     if (!preg_match('/^\+[1-9][0-9]{7,14}$/', $phone)) {
 
-        $error = 'Enter a valid phone number. Example: +923001234567';
+        $error = 'Please select a country and enter a valid phone number.';
 
     } elseif (strlen($password) < 8) {
 
@@ -88,117 +89,190 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Create Account</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <style>
-        * {
-            box-sizing: border-box;
-        }
+<title>Create Account | WhatsApp Clone</title>
 
-        body {
-            margin: 0;
-            font-family: Arial, sans-serif;
-            background: #f0f2f5;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            padding: 20px;
-        }
+<!-- International Telephone Input CSS -->
+<link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/css/intlTelInput.css"
+>
 
-        .container {
-            width: 100%;
-            max-width: 420px;
-            background: white;
-            padding: 35px;
-            border-radius: 12px;
-            box-shadow: 0 4px 20px rgba(0,0,0,.08);
-        }
+<style>
 
-        h2 {
-            text-align: center;
-            margin-bottom: 8px;
-            color: #075e54;
-        }
+* {
+    box-sizing: border-box;
+}
 
-        .subtitle {
-            text-align: center;
-            color: #667781;
-            margin-bottom: 25px;
-        }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f0f2f5;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 20px;
+}
 
-        label {
-            display: block;
-            margin: 15px 0 7px;
-            font-weight: 600;
-        }
+.container {
+    width: 100%;
+    max-width: 430px;
+    background: white;
+    padding: 35px;
+    border-radius: 14px;
+    box-shadow: 0 4px 25px rgba(0,0,0,.08);
+}
 
-        input {
-            width: 100%;
-            padding: 13px;
-            border: 1px solid #ccd0d5;
-            border-radius: 7px;
-            font-size: 15px;
-        }
+.logo {
+    text-align: center;
+    color: #00a884;
+    font-size: 36px;
+    margin-bottom: 12px;
+}
 
-        button {
-            width: 100%;
-            margin-top: 22px;
-            padding: 13px;
-            border: none;
-            border-radius: 7px;
-            background: #075e54;
-            color: white;
-            font-size: 16px;
-            cursor: pointer;
-        }
+h2 {
+    text-align: center;
+    margin-bottom: 8px;
+    color: #075e54;
+}
 
-        button:hover {
-            background: #064c44;
-        }
+.subtitle {
+    text-align: center;
+    color: #667781;
+    margin-bottom: 28px;
+    font-size: 14px;
+}
 
-        .error {
-            background: #ffe5e5;
-            color: #b42318;
-            padding: 12px;
-            border-radius: 7px;
-            margin-bottom: 15px;
-            font-size: 14px;
-        }
+label {
+    display: block;
+    margin: 17px 0 8px;
+    font-weight: 600;
+    font-size: 14px;
+    color: #263238;
+}
 
-        .bottom {
-            text-align: center;
-            margin-top: 20px;
-            color: #667781;
-        }
+input {
+    width: 100%;
+    padding: 13px;
+    border: 1px solid #ccd0d5;
+    border-radius: 7px;
+    font-size: 14px;
+    outline: none;
+}
 
-        a {
-            color: #075e54;
-            text-decoration: none;
-            font-weight: bold;
-        }
-    </style>
+input:focus {
+    border-color: #00a884;
+    box-shadow: 0 0 0 3px rgba(0,168,132,.08);
+}
+
+/* Phone selector */
+
+.iti {
+    width: 100%;
+}
+
+.iti input {
+    width: 100%;
+    padding-top: 13px;
+    padding-bottom: 13px;
+    padding-left: 90px !important;
+}
+
+.iti__dropdown-content {
+    z-index: 100;
+}
+
+.iti__search-input {
+    padding: 10px;
+}
+
+/* Button */
+
+.submit-btn {
+    width: 100%;
+    margin-top: 24px;
+    padding: 14px;
+    border: none;
+    border-radius: 8px;
+    background: #075e54;
+    color: white;
+    font-size: 15px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: .2s;
+}
+
+.submit-btn:hover {
+    background: #064c44;
+}
+
+.error {
+    background: #ffe5e5;
+    color: #b42318;
+    padding: 12px;
+    border-radius: 7px;
+    margin-bottom: 15px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.phone-error {
+    color: #b42318;
+    font-size: 12px;
+    margin-top: 7px;
+    display: none;
+}
+
+.bottom {
+    text-align: center;
+    margin-top: 23px;
+    color: #667781;
+    font-size: 14px;
+}
+
+a {
+    color: #075e54;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+@media(max-width: 450px) {
+    .container {
+        padding: 25px 20px;
+    }
+}
+
+</style>
+
 </head>
 
 <body>
 
 <div class="container">
 
+    <div class="logo">
+        <i class="fa-brands fa-whatsapp"></i>
+    </div>
+
     <h2>Create Account</h2>
 
     <p class="subtitle">Join WhatsApp Clone</p>
 
     <?php if ($error): ?>
+
         <div class="error">
             <?= e($error) ?>
         </div>
+
     <?php endif; ?>
 
-    <form method="POST">
+    <form method="POST" id="registerForm">
 
         <input
             type="hidden"
@@ -206,15 +280,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             value="<?= e(csrf_token()) ?>"
         >
 
+        <!-- Actual international number sent to PHP -->
+        <input
+            type="hidden"
+            name="phone"
+            id="fullPhone"
+        >
+
         <label>Phone Number</label>
 
         <input
             type="tel"
-            name="phone"
-            placeholder="+923001234567"
-            value="<?= e($_POST['phone'] ?? '') ?>"
+            id="phoneInput"
+            placeholder="Enter phone number"
+            autocomplete="tel"
             required
         >
+
+        <div class="phone-error" id="phoneError">
+            Please enter a valid phone number.
+        </div>
 
         <label>Password</label>
 
@@ -223,6 +308,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             name="password"
             placeholder="Minimum 8 characters"
             minlength="8"
+            autocomplete="new-password"
             required
         >
 
@@ -233,10 +319,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             name="confirm_password"
             placeholder="Enter password again"
             minlength="8"
+            autocomplete="new-password"
             required
         >
 
-        <button type="submit">Create Account</button>
+        <button type="submit" class="submit-btn">
+            Create Account
+        </button>
 
     </form>
 
@@ -246,6 +335,74 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     </div>
 
 </div>
+
+<!-- International Telephone Input JS -->
+<script src="https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/intlTelInput.min.js"></script>
+
+<script>
+
+const phoneInput = document.getElementById('phoneInput');
+const fullPhone = document.getElementById('fullPhone');
+const phoneError = document.getElementById('phoneError');
+const registerForm = document.getElementById('registerForm');
+
+const iti = window.intlTelInput(phoneInput, {
+
+    initialCountry: 'pk',
+
+    separateDialCode: true,
+
+    nationalMode: true,
+
+    countrySearch: true,
+
+    strictMode: true,
+
+    loadUtils: () => import(
+        'https://cdn.jsdelivr.net/npm/intl-tel-input@25.3.1/build/js/utils.js'
+    )
+
+});
+
+// Restore phone input if server validation fails.
+const previousPhone = <?= json_encode(
+    $_POST['phone'] ?? '',
+    JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP
+) ?>;
+
+if (previousPhone) {
+    iti.setNumber(previousPhone);
+}
+
+registerForm.addEventListener('submit', async function(event) {
+
+    event.preventDefault();
+
+    phoneError.style.display = 'none';
+
+    await iti.promise;
+
+    if (!iti.isValidNumber()) {
+
+        phoneError.style.display = 'block';
+        phoneInput.focus();
+
+        return;
+    }
+
+    // Save complete international number.
+    fullPhone.value = iti.getNumber();
+
+    registerForm.submit();
+
+});
+
+</script>
+
+<!-- Font Awesome -->
+<script
+    src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/js/all.min.js">
+</script>
 
 </body>
 </html>
