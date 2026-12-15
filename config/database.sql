@@ -519,5 +519,34 @@ CREATE TABLE status_allowed_viewers (
 -- =====================================================
 -- DATABASE COMPLETE
 -- =====================================================
+CREATE TABLE message_reactions (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    message_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    emoji VARCHAR(20) NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-SHOW TABLES;
+    FOREIGN KEY (message_id) REFERENCES messages(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    UNIQUE KEY unique_message_reaction (message_id, user_id, emoji)
+) ENGINE=InnoDB;
+
+
+CREATE TABLE chat_typing (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    chat_id BIGINT UNSIGNED NOT NULL,
+    user_id BIGINT UNSIGNED NOT NULL,
+    updated_at DATETIME NOT NULL,
+
+    FOREIGN KEY (chat_id) REFERENCES chats(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (user_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    UNIQUE KEY unique_chat_typing (chat_id, user_id)
+) ENGINE=InnoDB;
