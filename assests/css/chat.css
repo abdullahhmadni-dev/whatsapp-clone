@@ -423,3 +423,75 @@
     background: #202c33;
     color: #e9edef;
 }
+
+/* MESSAGE BUBBLE FIX */
+
+.message {
+    width: fit-content;
+    max-width: min(70%, 520px);
+    min-width: 0;
+    padding: 8px 10px 5px;
+}
+
+.message-body {
+    white-space: pre-wrap;
+    overflow-wrap: break-word;
+    word-break: normal;
+    line-height: 1.45;
+}
+
+/* IMAGE PREVIEW */
+
+.message img.message-media {
+    display: block;
+    width: auto;
+    max-width: min(300px, 100%);
+    max-height: 300px;
+    object-fit: contain;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+/* VOICE PLAYER */
+
+.message audio {
+    display: block;
+    width: 280px;
+    max-width: 100%;
+    height: 45px;
+    margin: 5px 0;
+}
+
+/* VIDEO */
+
+.message video.message-media {
+    display: block;
+    width: 320px;
+    max-width: 100%;
+    max-height: 300px;
+    border-radius: 8px;
+}
+
+/* MESSAGE SPACING */
+
+.messages {
+    gap: 8px;
+    align-items: stretch;
+}
+
+/* MOBILE */
+
+@media (max-width: 600px) {
+    .message {
+        max-width: 88%;
+    }
+
+    .message img.message-media {
+        max-width: 230px;
+        max-height: 250px;
+    }
+
+    .message audio {
+        width: 230px;
+    }
+}
