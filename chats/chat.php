@@ -1344,6 +1344,54 @@ body {
         left: -80px;
     }
 }
+
+/* FULLSCREEN IMAGE LIGHTBOX */
+.message img.message-media {
+    cursor: zoom-in;
+}
+
+.image-lightbox {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.9);
+    z-index: 2000;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+}
+
+.image-lightbox.open {
+    display: flex;
+}
+
+.image-lightbox img {
+    max-width: 92vw;
+    max-height: 90vh;
+    border-radius: 8px;
+    object-fit: contain;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.6);
+}
+
+.image-lightbox-close {
+    position: absolute;
+    top: 18px;
+    right: 26px;
+    background: rgba(32, 44, 51, 0.85);
+    color: #e9edef;
+    border: none;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    font-size: 26px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+.image-lightbox-close:hover {
+    background: #00a884;
+    color: #fff;
+}
 </style>
 </head>
 
@@ -1681,7 +1729,11 @@ body {
     </main>
 
 </div>
-
+<!-- FULLSCREEN IMAGE PREVIEW MODAL -->
+<div class="image-lightbox" id="imageLightbox" aria-hidden="true">
+    <button type="button" class="image-lightbox-close" id="closeImageLightbox" aria-label="Close image">×</button>
+    <img id="lightboxImage" src="" alt="Full size preview">
+</div>
 <script>
 window.WHATSAPP_CALL_CONFIG = {
     apiUrl: '../api/calls.php',
@@ -2541,6 +2593,41 @@ searchInput.addEventListener('input', function() {
 updateMenuOptions();
 messagesArea.scrollTop = messagesArea.scrollHeight;
 setInterval(fetchNewMessages, 2000);
+
+// FULLSCREEN IMAGE PREVIEW ON CLICK
+const imageLightbox = document.getElementById('imageLightbox');
+const lightboxImage = document.getElementById('lightboxImage');
+const closeImageLightbox = document.getElementById('closeImageLightbox');
+
+messagesArea.addEventListener('click', function(event) {
+    const clickedImg = event.target.closest('img.message-media');
+    if (!clickedImg) return;
+
+    event.stopPropagation();
+    lightboxImage.src = clickedImg.src;
+    imageLightbox.classList.add('open');
+    imageLightbox.setAttribute('aria-hidden', 'false');
+});
+
+function hideImageLightbox() {
+    imageLightbox.classList.remove('open');
+    imageLightbox.setAttribute('aria-hidden', 'true');
+    lightboxImage.removeAttribute('src');
+}
+
+closeImageLightbox.addEventListener('click', hideImageLightbox);
+
+imageLightbox.addEventListener('click', function(event) {
+    if (event.target === imageLightbox) {
+        hideImageLightbox();
+    }
+});
+
+document.addEventListener('keydown', function(event) {
+    if (event.key === 'Escape' && imageLightbox.classList.contains('open')) {
+        hideImageLightbox();
+    }
+});
 </script>
 <script src="../assets/js/calls.js"></script>
 
