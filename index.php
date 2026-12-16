@@ -11,7 +11,7 @@ $userId = (int) $_SESSION['user_id'];
 $error = '';
 $success = '';
 
-// Fetch current user.
+// FETCH CURRENT USER
 try {
     $stmt = $conn->prepare(
         "SELECT id, phone_number, display_name, profile_picture
@@ -34,7 +34,7 @@ try {
     exit('Unable to load your account.');
 }
 
-// Handle contact actions.
+// HANDLE CONTACT ACTIONS
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     verify_csrf();
@@ -43,18 +43,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     try {
 
-        // ADD CONTACT
         if ($action === 'add_contact') {
 
             $phone = trim($_POST['phone'] ?? '');
             $contactName = trim($_POST['contact_name'] ?? '');
 
             if (!preg_match('/^\+[1-9][0-9]{7,14}$/', $phone)) {
-
                 $error = 'Enter a valid phone number with country code.';
 
             } elseif (strlen($contactName) > 100) {
-
                 $error = 'Contact name must not exceed 100 characters.';
 
             } else {
@@ -71,11 +68,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $contactUser = $findUser->fetch();
 
                 if (!$contactUser) {
-
                     $error = 'This number is not registered on WhatsApp Clone.';
 
                 } elseif ((int) $contactUser['id'] === $userId) {
-
                     $error = 'You cannot add your own number.';
 
                 } else {
@@ -87,13 +82,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          LIMIT 1"
                     );
 
-                    $check->execute([
-                        $userId,
-                        $contactUser['id']
-                    ]);
+                    $check->execute([$userId, $contactUser['id']]);
 
                     if ($check->fetch()) {
-
                         $error = 'This contact is already saved.';
 
                     } else {
@@ -119,13 +110,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
             }
 
-        // REMOVE CONTACT
         } elseif ($action === 'remove_contact') {
 
             $contactId = (int) ($_POST['contact_id'] ?? 0);
 
             if ($contactId <= 0) {
-
                 $error = 'Invalid contact selected.';
 
             } else {
@@ -135,10 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                      WHERE id = ? AND user_id = ?"
                 );
 
-                $delete->execute([
-                    $contactId,
-                    $userId
-                ]);
+                $delete->execute([$contactId, $userId]);
 
                 redirect('index.php?contact_removed=1');
             }
@@ -156,6 +142,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+// SUCCESS MESSAGES
 if (isset($_GET['contact_added'])) {
     $success = 'Contact added successfully.';
 }
@@ -164,7 +151,7 @@ if (isset($_GET['contact_removed'])) {
     $success = 'Contact removed successfully.';
 }
 
-// Fetch saved contacts.
+// FETCH SAVED CONTACTS
 try {
 
     $contactsStmt = $conn->prepare(
@@ -197,6 +184,8 @@ $userName = !empty($currentUser['display_name'])
     ? $currentUser['display_name']
     : $currentUser['phone_number'];
 
+$userInitial = strtoupper(substr($userName, 0, 1));
+
 ?>
 
 <!DOCTYPE html>
@@ -204,349 +193,85 @@ $userName = !empty($currentUser['display_name'])
 
 <head>
 
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<title>WhatsApp Clone</title>
+    <title>WhatsApp Clone</title>
 
-<style>
+    <link rel="stylesheet" href="assests/css/style.css">
+    <link rel="stylesheet" href="assests/css/chat.css">
+    <link rel="stylesheet" href="assests/css/responsive.css">
 
-* {
-    margin: 0;
-    padding: 0;
-    box-sizing: border-box;
-    font-family: Arial, sans-serif;
-}
+    <style>
+        /* EXTRA NAVIGATION OPTIONS - ORIGINAL DARK THEME */
 
-body {
-    background: #d1d7db;
-    height: 100vh;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
+        .nav-sidebar {
+            overflow-y: auto;
+        }
 
-.app {
-    width: 95%;
-    height: 95vh;
-    background: white;
-    display: flex;
-    overflow: hidden;
-    border-radius: 8px;
-    box-shadow: 0 4px 20px rgba(0,0,0,.15);
-}
+        .nav-top {
+            overflow-y: auto;
+            scrollbar-width: none;
+        }
 
-.sidebar {
-    width: 380px;
-    max-width: 40%;
-    min-width: 290px;
-    border-right: 1px solid #ddd;
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-}
+        .nav-top::-webkit-scrollbar {
+            display: none;
+        }
 
-.header {
-    min-height: 65px;
-    background: #f0f2f5;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 0 15px;
-}
+        .nav-item {
+            flex-shrink: 0;
+        }
 
-.header h2 {
-    color: #075e54;
-    font-size: 21px;
-}
+        .section-panel {
+            width: 100%;
+            height: 100%;
+            flex-direction: column;
+            background: #0b141a;
+            color: #e9edef;
+            overflow-y: auto;
+        }
 
-.account-menu {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
+        .section-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 25px 30px;
+            border-bottom: 1px solid #202c33;
+        }
 
-.profile {
-    width: 40px;
-    height: 40px;
-    background: #d9e7e5;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    color: #075e54;
-    overflow: hidden;
-    flex-shrink: 0;
-}
+        .section-header h2 {
+            color: #e9edef;
+            font-size: 22px;
+        }
 
-.profile img,
-.avatar img {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-}
+        .section-content {
+            padding: 25px 30px;
+        }
 
-.logout-btn {
-    background: #075e54;
-    color: white;
-    border: none;
-    padding: 9px 12px;
-    border-radius: 6px;
-    cursor: pointer;
-}
+        .section-empty {
+            text-align: center;
+            padding: 65px 20px;
+            background: #111b21;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
 
-.add-contact {
-    padding: 15px;
-    background: white;
-    border-bottom: 1px solid #eee;
-}
+        .section-empty p {
+            color: #8696a0;
+            font-size: 14px;
+        }
 
-.add-contact h3 {
-    font-size: 16px;
-    color: #075e54;
-    margin-bottom: 12px;
-}
+        .section-empty h3 {
+            color: #e9edef;
+            margin-bottom: 10px;
+        }
 
-.add-contact input {
-    width: 100%;
-    padding: 11px;
-    border: 1px solid #ccd0d5;
-    border-radius: 7px;
-    margin-bottom: 9px;
-    font-size: 14px;
-}
-
-.add-contact button {
-    width: 100%;
-    padding: 11px;
-    border: none;
-    background: #075e54;
-    color: white;
-    border-radius: 7px;
-    cursor: pointer;
-    font-size: 14px;
-}
-
-.add-contact button:hover,
-.logout-btn:hover {
-    background: #064c44;
-}
-
-.notice {
-    margin: 10px 15px 0;
-    padding: 11px;
-    border-radius: 7px;
-    font-size: 13px;
-}
-
-.error {
-    background: #ffe5e5;
-    color: #b42318;
-}
-
-.success {
-    background: #e2f7e9;
-    color: #18794e;
-}
-
-.search {
-    padding: 12px;
-}
-
-.search input {
-    width: 100%;
-    padding: 12px;
-    border: none;
-    outline: none;
-    border-radius: 8px;
-    background: #f0f2f5;
-    font-size: 14px;
-}
-
-.contact-heading {
-    padding: 10px 15px;
-    color: #075e54;
-    font-size: 14px;
-    font-weight: bold;
-    background: #fafafa;
-}
-
-.chat-list {
-    overflow-y: auto;
-    flex: 1;
-    min-height: 0;
-}
-
-.chat-item {
-    display: flex;
-    align-items: center;
-    width: 100%;
-    min-width: 0;
-    padding: 13px;
-    gap: 12px;
-    border-bottom: 1px solid #f0f0f0;
-}
-
-.chat-item:hover {
-    background: #f0f2f5;
-}
-
-.open-chat-form {
-    flex: 1;
-    min-width: 0;
-    margin: 0;
-}
-
-.open-chat-btn {
-    width: 100%;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 0;
-    border: none;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    font: inherit;
-    min-width: 0;
-}
-
-.open-chat-btn:hover .chat-info h4 {
-    color: #075e54;
-}
-
-.avatar {
-    width: 47px;
-    height: 47px;
-    border-radius: 50%;
-    background: #dce8e5;
-    color: #075e54;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-weight: bold;
-    flex-shrink: 0;
-    overflow: hidden;
-}
-
-.chat-info {
-    flex: 1;
-    min-width: 0;
-}
-
-.chat-info h4 {
-    font-size: 14px;
-    margin-bottom: 5px;
-}
-
-.chat-info p {
-    font-size: 12px;
-    color: #667781;
-    overflow: hidden;
-    white-space: nowrap;
-    text-overflow: ellipsis;
-}
-
-.remove-form {
-    margin-left: auto;
-    flex-shrink: 0;
-}
-
-.remove-btn {
-    background: transparent;
-    border: none;
-    color: #b42318;
-    padding: 7px;
-    cursor: pointer;
-    font-size: 12px;
-}
-
-.remove-btn:hover {
-    text-decoration: underline;
-}
-
-.empty {
-    text-align: center;
-    color: #667781;
-    padding: 35px 20px;
-    font-size: 14px;
-    line-height: 1.6;
-}
-
-.chat-area {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    background: #efeae2;
-    min-width: 0;
-}
-
-.chat-header {
-    min-height: 65px;
-    background: #f0f2f5;
-    display: flex;
-    align-items: center;
-    padding: 10px 18px;
-    gap: 12px;
-}
-
-.chat-header h4 {
-    font-size: 15px;
-}
-
-.chat-header p {
-    font-size: 12px;
-    color: #667781;
-    margin-top: 4px;
-}
-
-.welcome {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    padding: 30px;
-    color: #667781;
-}
-
-.welcome h2 {
-    color: #075e54;
-    margin-bottom: 12px;
-    font-weight: normal;
-}
-
-.welcome p {
-    line-height: 1.7;
-    max-width: 420px;
-}
-
-@media(max-width: 700px) {
-
-    body {
-        display: block;
-    }
-
-    .app {
-        width: 100%;
-        height: 100vh;
-        border-radius: 0;
-    }
-
-    .sidebar {
-        width: 100%;
-        max-width: 100%;
-        min-width: 0;
-    }
-
-    .chat-area {
-        display: none;
-    }
-}
-
-</style>
+        @media (max-height: 600px) {
+            .nav-top {
+                gap: 6px;
+            }
+        }
+    </style>
 
 </head>
 
@@ -554,35 +279,84 @@ body {
 
 <div class="app">
 
-    <div class="sidebar">
+    <!-- VERTICAL NAVIGATION -->
+
+    <nav class="nav-sidebar">
+
+        <div class="nav-top">
+
+            <button type="button" class="nav-item active"
+                data-section="chats" title="Chats">
+                💬
+            </button>
+
+            <button type="button" class="nav-item"
+                data-section="updates" title="Updates">
+                ◉
+            </button>
+
+            <button type="button" class="nav-item"
+                data-section="calls" title="Calls">
+                ☎
+            </button>
+
+            <button type="button" class="nav-item"
+                data-section="channels" title="Channels">
+                ◈
+            </button>
+
+            <button type="button" class="nav-item"
+                data-section="communities" title="Communities">
+                👥
+            </button>
+
+            <button type="button" class="nav-item"
+                data-section="meta" title="Meta AI">
+                ✦
+            </button>
+
+            <button type="button" class="nav-item"
+                data-section="gallery" title="Gallery">
+                ▧
+            </button>
+
+        </div>
+
+        <div class="nav-bottom">
+
+            <div class="profile" title="<?= e($userName) ?>">
+
+                <?php if (!empty($currentUser['profile_picture'])): ?>
+
+                    <img src="<?= e($currentUser['profile_picture']) ?>" alt="Profile">
+
+                <?php else: ?>
+
+                    <?= e($userInitial) ?>
+
+                <?php endif; ?>
+
+            </div>
+
+        </div>
+
+    </nav>
+
+
+    <!-- CONTACT SIDEBAR -->
+
+    <div class="sidebar" id="chatSidebar">
 
         <div class="header">
 
-            <h2>WhatsApp</h2>
+            <h2>Chats</h2>
 
             <div class="account-menu">
 
-                <div class="profile" title="<?= e($userName) ?>">
-
-                    <?php if (!empty($currentUser['profile_picture'])): ?>
-
-                        <img src="<?= e($currentUser['profile_picture']) ?>" alt="Profile">
-
-                    <?php else: ?>
-
-                        <?= e(strtoupper(substr($userName, 0, 1))) ?>
-
-                    <?php endif; ?>
-
-                </div>
-
                 <form action="auth/logout.php" method="POST">
 
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="<?= e(csrf_token()) ?>"
-                    >
+                    <input type="hidden" name="csrf_token"
+                        value="<?= e(csrf_token()) ?>">
 
                     <button class="logout-btn" type="submit">
                         Logout
@@ -595,16 +369,15 @@ body {
         </div>
 
         <?php if ($error): ?>
-            <div class="notice error">
-                <?= e($error) ?>
-            </div>
+            <div class="notice error"><?= e($error) ?></div>
         <?php endif; ?>
 
         <?php if ($success): ?>
-            <div class="notice success">
-                <?= e($success) ?>
-            </div>
+            <div class="notice success"><?= e($success) ?></div>
         <?php endif; ?>
+
+
+        <!-- ADD CONTACT -->
 
         <div class="add-contact">
 
@@ -612,53 +385,40 @@ body {
 
             <form method="POST" action="index.php">
 
-                <input
-                    type="hidden"
-                    name="csrf_token"
-                    value="<?= e(csrf_token()) ?>"
-                >
+                <input type="hidden" name="csrf_token"
+                    value="<?= e(csrf_token()) ?>">
 
-                <input
-                    type="hidden"
-                    name="action"
-                    value="add_contact"
-                >
+                <input type="hidden" name="action" value="add_contact">
 
-                <input
-                    type="tel"
-                    name="phone"
-                    placeholder="Phone number e.g. +923001234567"
-                    required
-                >
+                <input type="tel" name="phone"
+                    placeholder="Phone number e.g. +923001234567" required>
 
-                <input
-                    type="text"
-                    name="contact_name"
-                    placeholder="Contact name (optional)"
-                    maxlength="100"
-                >
+                <input type="text" name="contact_name"
+                    placeholder="Contact name (optional)" maxlength="100">
 
-                <button type="submit">
-                    Add Contact
-                </button>
+                <button type="submit">Add Contact</button>
 
             </form>
 
         </div>
 
+
+        <!-- SEARCH -->
+
         <div class="search">
 
-            <input
-                type="text"
-                id="searchContact"
-                placeholder="Search saved contacts..."
-            >
+            <input type="text" id="searchContact"
+                placeholder="Search contacts...">
 
         </div>
+
 
         <div class="contact-heading">
             MY CONTACTS (<?= count($contacts) ?>)
         </div>
+
+
+        <!-- CONTACT LIST -->
 
         <div class="chat-list" id="contactList">
 
@@ -675,39 +435,30 @@ body {
                 <?php foreach ($contacts as $contact): ?>
 
                     <?php
-                        $name = !empty($contact['contact_name'])
-                            ? $contact['contact_name']
-                            : (!empty($contact['display_name'])
-                                ? $contact['display_name']
-                                : $contact['phone_number']);
 
-                        $initial = strtoupper(substr($name, 0, 1));
+                    $name = !empty($contact['contact_name'])
+                        ? $contact['contact_name']
+                        : (!empty($contact['display_name'])
+                            ? $contact['display_name']
+                            : $contact['phone_number']);
+
+                    $initial = strtoupper(substr($name, 0, 1));
+
                     ?>
 
-                    <div
-                        class="chat-item"
+                    <div class="chat-item"
                         data-name="<?= e(strtolower($name)) ?>"
-                        data-phone="<?= e($contact['phone_number']) ?>"
-                    >
+                        data-phone="<?= e($contact['phone_number']) ?>">
 
-                        <!-- Click contact to open chat -->
-                        <form
-                            method="POST"
+                        <form method="POST"
                             action="chats/open_chat.php"
-                            class="open-chat-form"
-                        >
+                            class="open-chat-form">
 
-                            <input
-                                type="hidden"
-                                name="csrf_token"
-                                value="<?= e(csrf_token()) ?>"
-                            >
+                            <input type="hidden" name="csrf_token"
+                                value="<?= e(csrf_token()) ?>">
 
-                            <input
-                                type="hidden"
-                                name="contact_user_id"
-                                value="<?= (int) $contact['user_id'] ?>"
-                            >
+                            <input type="hidden" name="contact_user_id"
+                                value="<?= (int) $contact['user_id'] ?>">
 
                             <button type="submit" class="open-chat-btn">
 
@@ -715,10 +466,7 @@ body {
 
                                     <?php if (!empty($contact['profile_picture'])): ?>
 
-                                        <img
-                                            src="<?= e($contact['profile_picture']) ?>"
-                                            alt=""
-                                        >
+                                        <img src="<?= e($contact['profile_picture']) ?>" alt="">
 
                                     <?php else: ?>
 
@@ -731,7 +479,6 @@ body {
                                 <div class="chat-info">
 
                                     <h4><?= e($name) ?></h4>
-
                                     <p><?= e($contact['phone_number']) ?></p>
 
                                 </div>
@@ -740,31 +487,19 @@ body {
 
                         </form>
 
-                        <!-- Remove contact -->
-                        <form
-                            method="POST"
+                        <form method="POST"
                             action="index.php"
                             class="remove-form"
-                            onsubmit="return confirm('Remove this contact?');"
-                        >
+                            onsubmit="return confirm('Remove this contact?');">
 
-                            <input
-                                type="hidden"
-                                name="csrf_token"
-                                value="<?= e(csrf_token()) ?>"
-                            >
+                            <input type="hidden" name="csrf_token"
+                                value="<?= e(csrf_token()) ?>">
 
-                            <input
-                                type="hidden"
-                                name="action"
-                                value="remove_contact"
-                            >
+                            <input type="hidden" name="action"
+                                value="remove_contact">
 
-                            <input
-                                type="hidden"
-                                name="contact_id"
-                                value="<?= (int) $contact['contact_id'] ?>"
-                            >
+                            <input type="hidden" name="contact_id"
+                                value="<?= (int) $contact['contact_id'] ?>">
 
                             <button class="remove-btn" type="submit">
                                 Remove
@@ -782,22 +517,15 @@ body {
 
     </div>
 
-    <div class="chat-area">
 
-        <div class="chat-header">
+    <!-- MAIN CONTENT AREA -->
 
-            <div class="avatar">
-                <?= e(strtoupper(substr($userName, 0, 1))) ?>
-            </div>
+    <div class="chat-area" id="mainPanel">
 
-            <div>
-                <h4><?= e($userName) ?></h4>
-                <p>Your WhatsApp Clone account</p>
-            </div>
 
-        </div>
+        <!-- DEFAULT CHAT SCREEN -->
 
-        <div class="welcome">
+        <div class="welcome" id="chatWelcome">
 
             <h2>WhatsApp Clone</h2>
 
@@ -806,8 +534,176 @@ body {
                 <br>
                 Add a registered phone number to start building your contact list.
                 <br><br>
-                Messaging will be connected in the next development stage.
+                Select a contact to start chatting.
             </p>
+
+        </div>
+
+
+        <!-- UPDATES -->
+
+        <div class="section-panel" id="updatesPanel" style="display:none;">
+
+            <div class="section-header">
+                <h2>Updates</h2>
+                <span>◉</span>
+            </div>
+
+            <div class="section-content">
+
+                <h3 style="margin-bottom:18px;">Status</h3>
+
+                <div style="display:flex;align-items:center;gap:15px;padding:16px;background:#202c33;border-radius:12px;">
+
+                    <div style="width:55px;height:55px;border:2px dashed #00a884;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:25px;color:#00a884;">
+                        +
+                    </div>
+
+                    <div>
+                        <h4>My Status</h4>
+                        <p style="color:#8696a0;font-size:12px;margin-top:5px;">
+                            Share a photo or text update
+                        </p>
+                    </div>
+
+                </div>
+
+                <h3 style="color:#8696a0;font-size:13px;margin:25px 0 15px;">
+                    RECENT UPDATES
+                </h3>
+
+                <div class="section-empty">
+                    <h3>No updates yet</h3>
+                    <p>Your contacts' status updates will appear here.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- CALLS -->
+
+        <div class="section-panel" id="callsPanel" style="display:none;">
+
+            <div class="section-header">
+                <h2>Calls</h2>
+                <span>☎</span>
+            </div>
+
+            <div class="section-content">
+
+                <h3 style="margin-bottom:18px;">Recent Calls</h3>
+
+                <div style="display:flex;align-items:center;gap:15px;padding:16px;background:#202c33;border-radius:12px;">
+
+                    <div style="width:48px;height:48px;background:#2a3942;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#00a884;font-size:22px;">
+                        ☎
+                    </div>
+
+                    <div>
+                        <h4>Your recent calls</h4>
+                        <p style="color:#8696a0;font-size:12px;margin-top:5px;">
+                            Your call history will appear here.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="section-empty">
+                    <h3>No calls yet</h3>
+                    <p>Your voice and video call history will appear here.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- CHANNELS -->
+
+        <div class="section-panel" id="channelsPanel" style="display:none;">
+
+            <div class="section-header">
+                <h2>Channels</h2>
+                <span>◈</span>
+            </div>
+
+            <div class="section-content">
+
+                <div class="section-empty">
+                    <h3>Stay updated with channels</h3>
+                    <p>Follow channels to receive updates from people and organizations.</p>
+                    <p style="margin-top:12px;">Channel functionality is not connected yet.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- COMMUNITIES -->
+
+        <div class="section-panel" id="communitiesPanel" style="display:none;">
+
+            <div class="section-header">
+                <h2>Communities</h2>
+                <span>👥</span>
+            </div>
+
+            <div class="section-content">
+
+                <div class="section-empty">
+                    <h3>Bring groups together</h3>
+                    <p>Communities help organize related groups in one place.</p>
+                    <p style="margin-top:12px;">Community functionality is not connected yet.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- META AI -->
+
+        <div class="section-panel" id="metaPanel" style="display:none;">
+
+            <div class="section-header">
+                <h2>Meta AI</h2>
+                <span style="color:#00a884;">✦</span>
+            </div>
+
+            <div class="section-content">
+
+                <div class="section-empty">
+                    <h3 style="color:#00a884;">✦ Meta AI</h3>
+                    <p>Your AI assistant section.</p>
+                    <p style="margin-top:12px;">AI functionality is not connected yet.</p>
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- GALLERY -->
+
+        <div class="section-panel" id="galleryPanel" style="display:none;">
+
+            <div class="section-header">
+                <h2>Gallery</h2>
+                <span>▧</span>
+            </div>
+
+            <div class="section-content">
+
+                <div class="section-empty">
+                    <h3>Your media gallery</h3>
+                    <p>Photos and videos shared in chats will appear here.</p>
+                    <p style="margin-top:12px;">Gallery functionality is not connected yet.</p>
+                </div>
+
+            </div>
 
         </div>
 
@@ -815,23 +711,98 @@ body {
 
 </div>
 
+
+<!-- JAVASCRIPT -->
+
 <script>
+
+// CONTACT SEARCH
 
 const searchInput = document.getElementById('searchContact');
 
-searchInput.addEventListener('input', function () {
+if (searchInput) {
 
-    const search = this.value.toLowerCase().trim();
+    searchInput.addEventListener('input', function () {
 
-    document.querySelectorAll('.chat-item').forEach(function (item) {
+        const search = this.value.toLowerCase().trim();
 
-        const name = item.dataset.name || '';
-        const phone = item.dataset.phone || '';
+        document.querySelectorAll('.chat-item').forEach(function (item) {
 
-        item.style.display =
-            name.includes(search) || phone.includes(search)
-                ? 'flex'
-                : 'none';
+            const name = item.dataset.name || '';
+            const phone = item.dataset.phone || '';
+
+            item.style.display =
+                name.includes(search) || phone.includes(search)
+                    ? 'flex'
+                    : 'none';
+
+        });
+
+    });
+
+}
+
+
+// NAVIGATION
+
+const navButtons = document.querySelectorAll('.nav-item');
+
+const sidebar = document.getElementById('chatSidebar');
+const mainPanel = document.getElementById('mainPanel');
+
+const sections = {
+    chats: document.getElementById('chatWelcome'),
+    updates: document.getElementById('updatesPanel'),
+    calls: document.getElementById('callsPanel'),
+    channels: document.getElementById('channelsPanel'),
+    communities: document.getElementById('communitiesPanel'),
+    meta: document.getElementById('metaPanel'),
+    gallery: document.getElementById('galleryPanel')
+};
+
+
+function showSection(section) {
+
+    navButtons.forEach(function (button) {
+
+        button.classList.toggle(
+            'active',
+            button.dataset.section === section
+        );
+
+    });
+
+    // HIDE ALL CONTENT PANELS
+
+    Object.values(sections).forEach(function (panel) {
+
+        if (panel) {
+            panel.style.display = 'none';
+        }
+
+    });
+
+    // SHOW SELECTED SECTION
+
+    sidebar.style.display = section === 'chats' ? 'flex' : 'none';
+
+    mainPanel.style.display = 'flex';
+
+    if (sections[section]) {
+        sections[section].style.display =
+            section === 'chats' ? 'flex' : 'flex';
+    }
+
+}
+
+
+// NAVIGATION BUTTON EVENTS
+
+navButtons.forEach(function (button) {
+
+    button.addEventListener('click', function () {
+
+        showSection(this.dataset.section);
 
     });
 
