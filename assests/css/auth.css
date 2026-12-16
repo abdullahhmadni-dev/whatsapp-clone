@@ -1,38 +1,134 @@
 
-/* Login and Registration */
-.auth-container {
-    width: 100%;
-    max-width: 420px;
-    margin: 70px auto;
-    padding: 30px;
-    background: white;
-    border-radius: 12px;
-    box-shadow: 0 3px 15px rgba(0,0,0,0.1);
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
 }
 
-.auth-container h2 {
+body {
+    min-height: 100vh;
+    font-family: Arial, Helvetica, sans-serif;
+    background: #0b141a;
+    color: #e9edef;
+}
+
+.auth-container,
+.auth-wrapper,
+.login-container,
+.register-container {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 25px;
+    background: #0b141a;
+}
+
+.auth-card,
+.login-card,
+.register-card {
+    width: 100%;
+    max-width: 430px;
+    padding: 35px;
+    background: #111b21;
+    border: 1px solid #2a3942;
+    border-radius: 15px;
+    box-shadow: 0 12px 35px rgba(0,0,0,.25);
+}
+
+.auth-card h1,
+.auth-card h2,
+.login-card h1,
+.login-card h2,
+.register-card h1,
+.register-card h2 {
+    color: #e9edef;
     text-align: center;
-    color: #075e54;
-    margin-bottom: 25px;
+    margin-bottom: 12px;
 }
 
-.auth-container input {
+.auth-card p,
+.login-card p,
+.register-card p {
+    color: #8696a0;
+    text-align: center;
+    line-height: 1.6;
+}
+
+.auth-card form,
+.login-card form,
+.register-card form {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    margin-top: 25px;
+}
+
+.auth-card label,
+.login-card label,
+.register-card label {
+    color: #e9edef;
+    font-size: 13px;
+}
+
+.auth-card input,
+.login-card input,
+.register-card input {
     width: 100%;
-    padding: 13px;
-    margin: 10px 0;
-    border: 1px solid #ddd;
-    border-radius: 6px;
+    padding: 13px 14px;
+    background: #202c33;
+    color: #e9edef;
+    border: 1px solid #35454e;
+    border-radius: 8px;
 }
 
-.auth-container button {
-    width: 100%;
-    padding: 13px;
-    background: #075e54;
-    color: white;
-    border-radius: 6px;
-    margin-top: 15px;
+.auth-card input::placeholder,
+.login-card input::placeholder,
+.register-card input::placeholder {
+    color: #8696a0;
 }
 
-.auth-container button:hover {
-    background: #128c7e;
+.auth-card input:focus,
+.login-card input:focus,
+.register-card input:focus {
+    border-color: #00a884;
+}
+
+.auth-card button,
+.login-card button,
+.register-card button {
+    padding: 13px;
+    background: #00a884;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    font-weight: bold;
+    transition: .2s;
+}
+
+.auth-card button:hover,
+.login-card button:hover,
+.register-card button:hover {
+    background: #06cf9c;
+}
+
+.auth-card a,
+.login-card a,
+.register-card a {
+    color: #00a884;
+}
+
+.auth-card a:hover,
+.login-card a:hover,
+.register-card a:hover {
+    text-decoration: underline;
+}
+
+@media (max-width: 480px) {
+    .auth-card,
+    .login-card,
+    .register-card {
+        padding: 25px 20px;
+    }
 }

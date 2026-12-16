@@ -1,34 +1,94 @@
 
-/* Responsive Design */
-@media (max-width: 768px) {
+@media (max-width: 900px) {
     .sidebar {
-        width: 100%;
+        width: 300px;
+        min-width: 260px;
     }
 
-    .chat-area {
-        width: 100%;
+    .nav-sidebar {
+        width: 58px;
+        min-width: 58px;
     }
 
-    .chat-container {
-        flex-direction: column;
-    }
-
-    .chat-header {
-        padding: 12px;
-    }
-
-    .message {
-        max-width: 85%;
+    .nav-item {
+        width: 40px;
+        height: 40px;
     }
 }
 
-@media (max-width: 480px) {
-    .auth-container {
-        margin: 25px 12px;
-        padding: 20px;
+@media (max-width: 650px) {
+    .app {
+        position: relative;
     }
 
-    .app-logo h2 {
-        font-size: 18px;
+    .nav-sidebar {
+        width: 52px;
+        min-width: 52px;
+    }
+
+    .nav-top {
+        gap: 7px;
+    }
+
+    .nav-item {
+        width: 38px;
+        height: 38px;
+        font-size: 19px;
+    }
+
+    .sidebar {
+        width: calc(100% - 52px);
+        min-width: 0;
+    }
+
+    .chat-area {
+        width: calc(100% - 52px);
+    }
+
+    .section-content {
+        padding: 15px;
+    }
+
+    .section-header {
+        padding: 16px;
+    }
+
+    .welcome h2 {
+        font-size: 22px;
+    }
+
+    .remove-btn {
+        padding: 5px;
+    }
+}
+
+@media (max-width: 400px) {
+    .sidebar {
+        width: calc(100% - 48px);
+    }
+
+    .nav-sidebar {
+        width: 48px;
+        min-width: 48px;
+    }
+
+    .nav-item {
+        width: 35px;
+        height: 35px;
+        font-size: 17px;
+    }
+
+    .add-contact {
+        padding: 12px;
+    }
+
+    .chat-item {
+        padding: 8px;
+    }
+
+    .avatar {
+        width: 40px;
+        height: 40px;
+        min-width: 40px;
     }
 }
