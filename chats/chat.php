@@ -646,6 +646,23 @@ body {
     border-top-left-radius: 2px;
 }
 
+/* REMOVE BUBBLE BACKGROUND FOR VOICE, IMAGE & VIDEO */
+.message[data-message-type="image"],
+.message[data-message-type="video"],
+.message[data-message-type="voice"],
+.message[data-message-type="audio"] {
+    background: transparent !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+}
+
+.message[data-message-type="image"] .message-meta,
+.message[data-message-type="video"] .message-meta,
+.message[data-message-type="voice"] .message-meta,
+.message[data-message-type="audio"] .message-meta {
+    padding: 3px 4px 0;
+}
+
 .message.selected {
     outline: 2px solid #00a884;
     outline-offset: 2px;
