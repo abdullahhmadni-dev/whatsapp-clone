@@ -550,3 +550,32 @@ CREATE TABLE chat_typing (
 
     UNIQUE KEY unique_chat_typing (chat_id, user_id)
 ) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS call_signals (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    call_id BIGINT UNSIGNED NOT NULL,
+    sender_id BIGINT UNSIGNED NOT NULL,
+    receiver_id BIGINT UNSIGNED NOT NULL,
+
+    signal_type ENUM(
+        'offer',
+        'answer',
+        'candidate'
+    ) NOT NULL,
+
+    signal_data JSON NOT NULL,
+
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    consumed_at DATETIME DEFAULT NULL,
+
+    FOREIGN KEY (call_id) REFERENCES calls(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (sender_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    FOREIGN KEY (receiver_id) REFERENCES users(id)
+        ON DELETE CASCADE,
+
+    INDEX idx_call_receiver (call_id, receiver_id, id)
+) ENGINE=InnoDB;

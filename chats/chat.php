@@ -421,6 +421,7 @@ $lastMessageId = !empty($messages)
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title><?= chatEscape($otherName) ?> | WhatsApp Clone</title>
+<link rel="stylesheet" href="../assets/css/calls.css">
 
 <style>
 
@@ -1384,72 +1385,7 @@ body {
 
             <?php endforeach; ?>
 
-            <div class="section-heading">Saved Contacts</div>
 
-            <?php if (empty($savedContacts)): ?>
-                <div class="empty-list">No new saved contacts.</div>
-            <?php endif; ?>
-
-            <?php foreach ($savedContacts as $contact): ?>
-
-                <?php
-                $contactName = !empty($contact['contact_name'])
-                    ? $contact['contact_name']
-                    : (!empty($contact['display_name'])
-                        ? $contact['display_name']
-                        : $contact['username']);
-
-                $contactPicture = $contact['profile_picture'] ?? '';
-                ?>
-
-                <form
-                    action="open_chat.php"
-                    method="POST"
-                    class="contact-form chat-item"
-                    data-search="<?= chatEscape(strtolower($contactName . ' ' . $contact['phone_number'])) ?>"
-                >
-
-                    <input
-                        type="hidden"
-                        name="csrf_token"
-                        value="<?= chatEscape($csrfToken) ?>"
-                    >
-
-                    <input
-                        type="hidden"
-                        name="contact_user_id"
-                        value="<?= (int) $contact['id'] ?>"
-                    >
-
-                    <button type="submit">
-
-                        <div class="avatar">
-                            <?php if ($contactPicture): ?>
-                                <img
-                                    src="../<?= chatEscape(ltrim($contactPicture, '/')) ?>"
-                                    alt=""
-                                    onerror="this.style.display='none'"
-                                >
-                            <?php else: ?>
-                                <?= chatEscape(chatInitial($contactName)) ?>
-                            <?php endif; ?>
-                        </div>
-
-                        <div class="chat-info">
-                            <div class="chat-name">
-                                <?= chatEscape($contactName) ?>
-                            </div>
-
-                            <div class="chat-preview">
-                                <?= chatEscape($contact['phone_number']) ?>
-                            </div>
-                        </div>
-
-                    </button>
-
-                </form>
-
-            <?php endforeach; ?>
 
         </div>
 
@@ -1495,6 +1431,14 @@ body {
 
                 </div>
 
+            </div>
+
+            <!-- AUDIO AND VIDEO CALL BUTTONS -->
+            <div class="call-actions">
+                <button type="button" class="call-action-button"
+                    id="startAudioCall" title="Audio call" aria-label="Start audio call">☎</button>
+                <button type="button" class="call-action-button"
+                    id="startVideoCall" title="Video call" aria-label="Start video call">▣</button>
             </div>
 
             <!-- THREE DOT MENU -->
@@ -1544,6 +1488,25 @@ body {
             </div>
 
         </header>
+
+        <!-- CALL WINDOW -->
+        <div class="call-modal" id="callModal" aria-hidden="true">
+            <div class="call-panel">
+                <button type="button" class="call-close" id="closeCall" aria-label="Close call">×</button>
+                <h2 id="callTitle">Audio call</h2>
+                <div class="call-remote-avatar" id="callRemoteAvatar">C</div>
+                <video id="remoteCallVideo" class="call-video hidden" autoplay playsinline></video>
+                <video id="localCallVideo" class="call-local-video hidden" autoplay muted playsinline></video>
+                <div class="call-status" id="callStatus">Calling...</div>
+                <div class="call-controls">
+                    <button type="button" class="call-accept" id="acceptCall">Accept</button>
+                    <button type="button" class="call-reject" id="rejectCall">Decline</button>
+                    <button type="button" class="call-end" id="endCall">End call</button>
+                    <button type="button" id="muteCall">Mute</button>
+                    <button type="button" id="cameraCall">Camera off</button>
+                </div>
+            </div>
+        </div>
 
         <?php if ($error): ?>
             <div class="error-message">
@@ -1893,6 +1856,16 @@ body {
 </div>
 
 <script>
+
+// CALLING CONFIGURATION
+window.WHATSAPP_CALL_CONFIG = {
+    apiUrl: '../api/calls.php',
+    chatId: <?= (int)$chatId ?>,
+    currentUserId: <?= (int)$currentUserId ?>,
+    otherUserId: <?= (int)$otherUserId ?>,
+    otherName: <?= json_encode($otherName, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
+    csrfToken: <?= json_encode($csrfToken) ?>
+};
 
 // BASIC ELEMENTS
 
@@ -3213,6 +3186,7 @@ messagesArea.scrollTop = messagesArea.scrollHeight;
 setInterval(fetchNewMessages, 2000);
 
 </script>
+<script src="../assets/js/calls.js"></script>
 
 </body>
 </html>
