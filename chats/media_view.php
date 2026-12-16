@@ -1,6 +1,5 @@
-
 <?php
-
+ob_start();
 require_once __DIR__ . '/../config/database.php';
 
 if (empty($_SESSION['user_id'])) {
@@ -40,12 +39,7 @@ try {
         exit('Media not found or access denied.');
     }
 
-    $relativePath = str_replace(
-        '\\',
-        '/',
-        $media['message_body']
-    );
-
+    $relativePath = str_replace('\\', '/', $media['message_body']);
     $relativePath = ltrim($relativePath, '/');
 
     if (
@@ -56,21 +50,19 @@ try {
         exit('Invalid media path.');
     }
 
-    $baseDirectory = realpath(
-        __DIR__ . '/../uploads/chat_media'
-    );
+    $baseDirectory = realpath(__DIR__ . '/../uploads/chat_media');
+    $filePath = realpath(__DIR__ . '/../' . $relativePath);
 
-    $filePath = realpath(
-        __DIR__ . '/../' . $relativePath
-    );
+    if (!$baseDirectory || !$filePath) {
+        http_response_code(404);
+        exit('Media file not found.');
+    }
+
+    $normBase = str_replace('\\', '/', $baseDirectory) . '/';
+    $normFile = str_replace('\\', '/', $filePath);
 
     if (
-        !$baseDirectory ||
-        !$filePath ||
-        strpos(
-            $filePath,
-            $baseDirectory . DIRECTORY_SEPARATOR
-        ) !== 0 ||
+        strpos($normFile, $normBase) !== 0 ||
         !is_file($filePath) ||
         !is_readable($filePath)
     ) {
@@ -78,40 +70,53 @@ try {
         exit('Media file not found.');
     }
 
-    $finfo = new finfo(FILEINFO_MIME_TYPE);
-    $mimeType = $finfo->file($filePath)
-        ?: 'application/octet-stream';
-
+    $extension = strtolower(pathinfo($filePath, PATHINFO_EXTENSION));
     $messageType = $media['message_type'];
 
+    $extMimeMap = [
+        'jpg'  => 'image/jpeg',
+        'jpeg' => 'image/jpeg',
+        'png'  => 'image/png',
+        'gif'  => 'image/gif',
+        'webp' => 'image/webp',
+        'mp4'  => 'video/mp4',
+        'webm' => ($messageType === 'voice' || $messageType === 'audio') ? 'audio/webm' : 'video/webm',
+        'mov'  => 'video/quicktime',
+        'ogg'  => 'audio/ogg',
+        'mp3'  => 'audio/mpeg',
+        'm4a'  => 'audio/mp4',
+        'wav'  => 'audio/wav',
+        'aac'  => 'audio/aac',
+        'pdf'  => 'application/pdf',
+        'doc'  => 'application/msword',
+        'docx' => 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'xls'  => 'application/vnd.ms-excel',
+        'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'ppt'  => 'application/vnd.ms-powerpoint',
+        'pptx' => 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'txt'  => 'text/plain',
+        'csv'  => 'text/csv'
+    ];
+
+    if (class_exists('finfo')) {
+        $finfo = new finfo(FILEINFO_MIME_TYPE);
+        $mimeType = $finfo->file($filePath) ?: ($extMimeMap[$extension] ?? 'application/octet-stream');
+    } else {
+        $mimeType = $extMimeMap[$extension] ?? 'application/octet-stream';
+    }
+
     $allowedMimeTypes = [
-        'image/jpeg',
-        'image/png',
-        'image/gif',
-        'image/webp',
-
-        'video/mp4',
-        'video/webm',
-        'video/quicktime',
-
-        'application/pdf',
-        'application/msword',
+        'image/jpeg', 'image/png', 'image/gif', 'image/webp',
+        'video/mp4', 'video/webm', 'video/quicktime',
+        'application/pdf', 'application/msword',
         'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
         'application/vnd.ms-excel',
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         'application/vnd.ms-powerpoint',
         'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-        'text/plain',
-        'text/csv',
-
-        'audio/webm',
-        'audio/ogg',
-        'application/ogg',
-        'audio/mpeg',
-        'audio/mp4',
-        'audio/wav',
-        'audio/x-wav',
-        'audio/aac'
+        'text/plain', 'text/csv',
+        'audio/webm', 'audio/ogg', 'application/ogg',
+        'audio/mpeg', 'audio/mp4', 'audio/wav', 'audio/x-wav', 'audio/aac'
     ];
 
     if (!in_array($mimeType, $allowedMimeTypes, true)) {
@@ -119,24 +124,15 @@ try {
         exit('Unsupported media type.');
     }
 
-    // WebM voice recordings may be detected as video/webm.
-    if (
-        $messageType === 'voice' &&
-        $mimeType === 'video/webm'
-    ) {
+    if ($messageType === 'voice' && $mimeType === 'video/webm') {
         $mimeType = 'audio/webm';
     }
 
-    if (
-        $messageType === 'voice' &&
-        $mimeType === 'application/ogg'
-    ) {
+    if ($messageType === 'voice' && $mimeType === 'application/ogg') {
         $mimeType = 'audio/ogg';
     }
 
-    $download = isset($_GET['download'])
-        && $_GET['download'] === '1';
-
+    $download = isset($_GET['download']) && $_GET['download'] === '1';
     $size = filesize($filePath);
 
     if ($size === false || $size <= 0) {
@@ -144,31 +140,15 @@ try {
         exit('Empty media file.');
     }
 
-    $extension = strtolower(
-        pathinfo($filePath, PATHINFO_EXTENSION)
-    );
-
     $safeFilename = 'attachment.' . $extension;
-
-    $disposition = (
-        $download || $messageType === 'document'
-    ) ? 'attachment' : 'inline';
+    $disposition = ($download || $messageType === 'document') ? 'attachment' : 'inline';
 
     $start = 0;
     $end = $size - 1;
     $status = 200;
 
-    // Support browser audio/video seeking.
     if (!empty($_SERVER['HTTP_RANGE'])) {
-
-        if (
-            preg_match(
-                '/bytes=(\d*)-(\d*)/',
-                $_SERVER['HTTP_RANGE'],
-                $matches
-            )
-        ) {
-
+        if (preg_match('/bytes=(\d*)-(\d*)/', $_SERVER['HTTP_RANGE'], $matches)) {
             if ($matches[1] === '' && $matches[2] === '') {
                 http_response_code(416);
                 header("Content-Range: bytes */$size");
@@ -177,19 +157,14 @@ try {
 
             if ($matches[1] === '') {
                 $suffixLength = (int) $matches[2];
-
                 if ($suffixLength <= 0) {
                     http_response_code(416);
                     header("Content-Range: bytes */$size");
                     exit;
                 }
-
                 $start = max(0, $size - $suffixLength);
-
             } else {
-
                 $start = (int) $matches[1];
-
                 if ($matches[2] !== '') {
                     $end = min($size - 1, (int) $matches[2]);
                 }
@@ -205,30 +180,25 @@ try {
         }
     }
 
-    http_response_code($status);
+    while (ob_get_level() > 0) {
+        ob_end_clean();
+    }
 
+    http_response_code($status);
     header('Content-Type: ' . $mimeType);
     header('X-Content-Type-Options: nosniff');
     header('Accept-Ranges: bytes');
     header('Cache-Control: private, no-store');
-
-    header(
-        'Content-Disposition: ' . $disposition .
-        '; filename="' . $safeFilename . '"'
-    );
+    header('Content-Disposition: ' . $disposition . '; filename="' . $safeFilename . '"');
 
     if ($status === 206) {
-        header(
-            "Content-Range: bytes $start-$end/$size"
-        );
+        header("Content-Range: bytes $start-$end/$size");
     }
 
     $length = $end - $start + 1;
-
     header('Content-Length: ' . $length);
 
     $handle = fopen($filePath, 'rb');
-
     if (!$handle) {
         http_response_code(500);
         exit('Unable to read media.');
@@ -237,14 +207,11 @@ try {
     fseek($handle, $start);
 
     while ($length > 0 && !feof($handle)) {
-
         $chunkSize = min(8192, $length);
         $buffer = fread($handle, $chunkSize);
-
         if ($buffer === false || $buffer === '') {
             break;
         }
-
         echo $buffer;
         $length -= strlen($buffer);
     }
@@ -253,9 +220,7 @@ try {
     exit;
 
 } catch (Throwable $e) {
-
     error_log('Media view error: ' . $e->getMessage());
-
     http_response_code(500);
     exit('Unable to display media.');
 }

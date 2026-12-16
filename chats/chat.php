@@ -56,6 +56,7 @@ $messages = [];
 $conversations = [];
 $savedContacts = [];
 $otherName = 'Chat';
+$otherUserId = 0;
 $csrfToken = csrf_token();
 
 try {
@@ -395,19 +396,16 @@ $lastMessageId = !empty($messages)
     : 0;
 
 ?>
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title><?= chatEscape($otherName) ?> | WhatsApp Clone</title>
+<link rel="stylesheet" href="../assets/css/chat.css">
 <link rel="stylesheet" href="../assets/css/calls.css">
 
 <style>
-
 * {
     margin: 0;
     padding: 0;
@@ -430,7 +428,6 @@ body {
 }
 
 /* SIDEBAR */
-
 .sidebar {
     width: 360px;
     min-width: 300px;
@@ -559,25 +556,7 @@ body {
     font-size: 13px;
 }
 
-.contact-form {
-    margin: 0;
-}
-
-.contact-form button {
-    width: 100%;
-    border: none;
-    background: transparent;
-    text-align: left;
-    cursor: pointer;
-    font: inherit;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 0;
-}
-
 /* MAIN CHAT */
-
 .main-chat {
     flex: 1;
     min-width: 0;
@@ -616,14 +595,13 @@ body {
 }
 
 /* MESSAGES */
-
 .messages {
     flex: 1;
     overflow-y: auto;
     padding: 25px 7%;
     display: flex;
     flex-direction: column;
-    gap: 9px;
+    gap: 8px;
     background-color: #0b141a;
     background-image: radial-gradient(#26343c 0.6px, transparent 0.6px);
     background-size: 18px 18px;
@@ -637,16 +615,21 @@ body {
     border-radius: 8px;
     font-size: 12px;
     margin-bottom: 12px;
+    flex-shrink: 0;
 }
 
 .message {
-    max-width: 70%;
-    min-width: 90px;
-    padding: 9px 11px 6px;
+    display: inline-block;
+    width: fit-content;
+    max-width: min(68%, 520px);
+    min-width: 75px;
+    height: auto;
+    flex-shrink: 0;
+    padding: 8px 12px 6px;
     border-radius: 8px;
     box-shadow: 0 1px 1px rgba(0,0,0,.2);
     word-wrap: break-word;
-    overflow-wrap: anywhere;
+    overflow-wrap: break-word;
     cursor: pointer;
     transition: outline .15s ease;
 }
@@ -670,9 +653,11 @@ body {
 
 .message-body {
     font-size: 14px;
-    line-height: 1.5;
+    line-height: 1.4;
     color: #e9edef;
-    white-space: pre-wrap;
+    white-space: pre-line;
+    margin: 0;
+    padding: 0;
 }
 
 .message-meta {
@@ -704,27 +689,28 @@ body {
 }
 
 /* MEDIA */
-
 .message-media {
     display: block;
     max-width: 100%;
-    width: 300px;
+    width: auto;
     max-height: 300px;
     object-fit: contain;
     border-radius: 7px;
-    margin-bottom: 5px;
+    margin-bottom: 4px;
     background: rgba(0,0,0,.15);
 }
 
 .message video.message-media {
     width: 320px;
+    max-width: 100%;
 }
 
 .message audio {
     display: block;
-    max-width: 260px;
-    width: 100%;
-    margin: 5px 0;
+    width: 260px;
+    max-width: 100%;
+    height: 40px;
+    margin: 4px 0;
 }
 
 .document-link {
@@ -733,7 +719,7 @@ body {
     gap: 10px;
     min-width: 180px;
     max-width: 280px;
-    padding: 12px;
+    padding: 10px 12px;
     border-radius: 7px;
     background: #2a3942;
     text-decoration: none;
@@ -742,7 +728,7 @@ body {
 }
 
 .document-icon {
-    font-size: 26px;
+    font-size: 24px;
 }
 
 .document-info {
@@ -757,11 +743,10 @@ body {
 .document-subtitle {
     font-size: 11px;
     color: #aebac1;
-    margin-top: 4px;
+    margin-top: 3px;
 }
 
 /* CHAT MENU */
-
 .chat-menu {
     position: relative;
     margin-left: auto;
@@ -833,7 +818,6 @@ body {
 }
 
 /* COMPOSER */
-
 .composer {
     min-height: 70px;
     background: #202c33;
@@ -966,8 +950,7 @@ body {
     font-size: 22px;
 }
 
-/* ATTACHMENT MENU */
-
+/* ATTACHMENT & EMOJI MENUS */
 .attachment-wrapper,
 .emoji-wrapper {
     position: relative;
@@ -1018,8 +1001,6 @@ body {
     font-size: 19px;
 }
 
-/* EMOJI MENU */
-
 .emoji-menu {
     width: 230px;
     display: none;
@@ -1041,7 +1022,6 @@ body {
 }
 
 /* FILE PREVIEW */
-
 .file-preview {
     display: none;
     align-items: center;
@@ -1101,7 +1081,6 @@ body {
 }
 
 /* RECORDING BAR */
-
 .recording-bar {
     display: none;
     align-items: center;
@@ -1163,8 +1142,7 @@ body {
     font-size: 18px;
 }
 
-/* CALL BUTTONS */
-
+/* CALL BUTTONS & MODAL */
 .call-actions {
     display: flex;
     align-items: center;
@@ -1185,8 +1163,6 @@ body {
 .call-action-button:hover {
     background: #2a3942;
 }
-
-/* CALL MODAL */
 
 .call-modal {
     background: rgba(0,0,0,.75);
@@ -1216,9 +1192,7 @@ body {
 }
 
 /* MOBILE */
-
 @media (max-width: 700px) {
-
     .sidebar {
         width: 115px;
         min-width: 115px;
@@ -1254,11 +1228,6 @@ body {
         padding: 10px 5px;
         flex-direction: column;
         gap: 5px;
-        text-align: center;
-    }
-
-    .contact-form button {
-        flex-direction: column;
         text-align: center;
     }
 
@@ -1320,7 +1289,7 @@ body {
     }
 
     .message-media {
-        width: 220px;
+        max-width: 220px;
         max-height: 220px;
     }
 
@@ -1358,9 +1327,7 @@ body {
         left: -80px;
     }
 }
-
 </style>
-
 </head>
 
 <body>
@@ -1368,7 +1335,6 @@ body {
 <div class="app">
 
     <!-- SIDEBAR -->
-
     <aside class="sidebar">
 
         <div class="sidebar-header">
@@ -1394,7 +1360,6 @@ body {
             <?php endif; ?>
 
             <?php foreach ($conversations as $conversation): ?>
-
                 <?php
                 $conversationName = !empty($conversation['contact_name'])
                     ? $conversation['contact_name']
@@ -1411,7 +1376,6 @@ body {
                     class="chat-item <?= (int) $conversation['chat_id'] === $chatId ? 'active' : '' ?>"
                     data-search="<?= chatEscape(strtolower($conversationName . ' ' . $preview)) ?>"
                 >
-
                     <div class="avatar">
                         <?php if ($picture): ?>
                             <img
@@ -1433,9 +1397,7 @@ body {
                             <?= chatEscape($preview) ?>
                         </div>
                     </div>
-
                 </a>
-
             <?php endforeach; ?>
 
         </div>
@@ -1443,7 +1405,6 @@ body {
     </aside>
 
     <!-- MAIN CHAT -->
-
     <main class="main-chat">
 
         <header class="chat-header">
@@ -1451,7 +1412,6 @@ body {
             <a href="../index.php" class="mobile-back">‹</a>
 
             <div class="avatar">
-
                 <?php if ($profilePicture): ?>
                     <img
                         src="../<?= chatEscape(ltrim($profilePicture, '/')) ?>"
@@ -1461,17 +1421,14 @@ body {
                 <?php else: ?>
                     <?= chatEscape(chatInitial($otherName)) ?>
                 <?php endif; ?>
-
             </div>
 
             <div class="header-info">
-
                 <div class="header-name">
                     <?= chatEscape($otherName) ?>
                 </div>
 
                 <div class="header-status">
-
                     <?php if ($isOnline): ?>
                         online
                     <?php elseif (!empty($activeChat['last_seen'])): ?>
@@ -1479,9 +1436,7 @@ body {
                     <?php else: ?>
                         <?= chatEscape($phoneNumber) ?>
                     <?php endif; ?>
-
                 </div>
-
             </div>
 
             <div class="call-actions">
@@ -1492,7 +1447,6 @@ body {
             </div>
 
             <div class="chat-menu" id="chatMenu">
-
                 <button
                     type="button"
                     class="chat-menu-toggle"
@@ -1502,7 +1456,6 @@ body {
                 >⋮</button>
 
                 <div class="chat-menu-dropdown" id="chatMenuDropdown">
-
                     <div class="chat-menu-hint" id="chatMenuHint">
                         Select a message first
                     </div>
@@ -1530,9 +1483,7 @@ body {
                     <button type="button" data-chat-action="forward" disabled>
                         ➦ Forward
                     </button>
-
                 </div>
-
             </div>
 
         </header>
@@ -1569,21 +1520,16 @@ body {
             id="messages"
             data-last-id="<?= $lastMessageId ?>"
         >
-
             <div class="date-note">Your personal conversation</div>
 
             <?php if (empty($messages)): ?>
-
                 <div class="empty-messages" id="emptyMessages">
                     <strong>Conversation started!</strong>
                     <br><br>
                     Send a message to <?= chatEscape($otherName) ?>.
                 </div>
-
             <?php else: ?>
-
                 <?php foreach ($messages as $message): ?>
-
                     <?php
                     $isSent = (int) $message['sender_id'] === $currentUserId;
                     $isDeleted = !empty($message['is_deleted']);
@@ -1592,7 +1538,6 @@ body {
                     $messageId = (int) $message['id'];
                     $mediaUrl = 'media_view.php?id=' . $messageId;
                     ?>
-
                     <div
                         class="message <?= $isSent ? 'sent' : 'received' ?>"
                         data-message-id="<?= $messageId ?>"
@@ -1601,84 +1546,21 @@ body {
                         data-is-own="<?= $isSent ? '1' : '0' ?>"
                         data-is-deleted="<?= $isDeleted ? '1' : '0' ?>"
                     >
-
-                        <div class="message-body <?= $isDeleted ? 'deleted-message' : '' ?>">
-
-                            <?php if ($isDeleted): ?>
-
-                                This message was deleted
-
-                            <?php elseif ($messageType === 'image'): ?>
-
-                                <img
-                                    class="message-media"
-                                    src="<?= chatEscape($mediaUrl) ?>"
-                                    alt="Shared image"
-                                    loading="lazy"
-                                >
-
-                            <?php elseif ($messageType === 'video'): ?>
-
-                                <video
-                                    class="message-media"
-                                    controls
-                                    preload="metadata"
-                                    src="<?= chatEscape($mediaUrl) ?>"
-                                ></video>
-
-                            <?php elseif ($messageType === 'document'): ?>
-
-                                <a
-                                    class="document-link"
-                                    href="<?= chatEscape($mediaUrl . '&download=1') ?>"
-                                >
-                                    <span class="document-icon">📄</span>
-                                    <span class="document-info">
-                                        <span class="document-title">Document attachment</span>
-                                        <span class="document-subtitle">Click to download</span>
-                                    </span>
-                                </a>
-
-                            <?php elseif ($messageType === 'voice' || $messageType === 'audio'): ?>
-
-                                <audio
-                                    controls
-                                    preload="metadata"
-                                    src="<?= chatEscape($mediaUrl) ?>"
-                                ></audio>
-
-                            <?php else: ?>
-
-                                <?= chatEscape($messageText) ?>
-
-                            <?php endif; ?>
-
-                        </div>
+                        <div class="message-body <?= $isDeleted ? 'deleted-message' : '' ?>"><?php if ($isDeleted): ?>This message was deleted<?php elseif ($messageType === 'image'): ?><img class="message-media" src="<?= chatEscape($mediaUrl) ?>" alt="Shared image" loading="lazy"><?php elseif ($messageType === 'video'): ?><video class="message-media" controls preload="metadata" src="<?= chatEscape($mediaUrl) ?>"></video><?php elseif ($messageType === 'document'): ?><a class="document-link" href="<?= chatEscape($mediaUrl . '&download=1') ?>"><span class="document-icon">📄</span><span class="document-info"><span class="document-title">Document attachment</span><span class="document-subtitle">Click to download</span></span></a><?php elseif ($messageType === 'voice' || $messageType === 'audio'): ?><audio controls preload="metadata" src="<?= chatEscape($mediaUrl) ?>"></audio><?php else: ?><?= chatEscape(trim($messageText)) ?><?php endif; ?></div>
 
                         <div class="message-meta">
-
                             <?php if (!$isDeleted && !empty($message['is_edited'])): ?>
                                 <span class="edited-label">edited</span>
                             <?php endif; ?>
-
-                            <span>
-                                <?= chatEscape(date('h:i A', strtotime($message['created_at']))) ?>
-                            </span>
-
+                            <span><?= chatEscape(date('h:i A', strtotime($message['created_at']))) ?></span>
                         </div>
-
                     </div>
-
                 <?php endforeach; ?>
-
             <?php endif; ?>
-
         </section>
 
         <!-- FILE PREVIEW AREA -->
-
         <div class="file-preview" id="filePreview">
-
             <div id="filePreviewMedia"></div>
 
             <div class="preview-details">
@@ -1687,65 +1569,32 @@ body {
             </div>
 
             <div class="preview-actions">
-                <button type="button" class="preview-cancel" id="cancelFile">
-                    Cancel
-                </button>
-
-                <button type="button" class="preview-send" id="sendFile">
-                    Send
-                </button>
+                <button type="button" class="preview-cancel" id="cancelFile">Cancel</button>
+                <button type="button" class="preview-send" id="sendFile">Send</button>
             </div>
-
         </div>
 
         <!-- VOICE RECORDING PREVIEW -->
-
         <div class="recording-preview" id="recordingPreview">
-
             <audio id="recordingAudio" controls></audio>
-
-            <button type="button" id="cancelRecordingPreview" title="Cancel">
-                ✕
-            </button>
-
-            <button type="button" id="sendRecording" title="Send voice note">
-                ➤
-            </button>
-
+            <button type="button" id="cancelRecordingPreview" title="Cancel">✕</button>
+            <button type="button" id="sendRecording" title="Send voice note">➤</button>
         </div>
 
         <!-- MESSAGE COMPOSER -->
-
         <form
             action="chat.php?chat_id=<?= $chatId ?>"
             method="POST"
             class="composer"
             id="messageForm"
         >
-
-            <input
-                type="hidden"
-                name="csrf_token"
-                value="<?= chatEscape($csrfToken) ?>"
-            >
-
-            <input
-                type="hidden"
-                name="send_message"
-                value="1"
-            >
+            <input type="hidden" name="csrf_token" value="<?= chatEscape($csrfToken) ?>">
+            <input type="hidden" name="send_message" value="1">
 
             <div class="attachment-wrapper">
-
-                <button
-                    type="button"
-                    class="tool-button"
-                    id="attachmentToggle"
-                    title="Attach"
-                >＋</button>
+                <button type="button" class="tool-button" id="attachmentToggle" title="Attach">＋</button>
 
                 <div class="attachment-menu" id="attachmentMenu">
-
                     <button type="button" data-file-kind="media">
                         <span>🖼️</span> Photos & Videos
                     </button>
@@ -1757,44 +1606,17 @@ body {
                     <button type="button" data-file-kind="camera">
                         <span>📷</span> Camera
                     </button>
-
                 </div>
-
             </div>
 
-            <input
-                type="file"
-                id="mediaInput"
-                accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime"
-                hidden
-            >
-
-            <input
-                type="file"
-                id="documentInput"
-                accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv"
-                hidden
-            >
-
-            <input
-                type="file"
-                id="cameraInput"
-                accept="image/*,video/*"
-                capture="environment"
-                hidden
-            >
+            <input type="file" id="mediaInput" accept="image/jpeg,image/png,image/gif,image/webp,video/mp4,video/webm,video/quicktime" hidden>
+            <input type="file" id="documentInput" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.csv" hidden>
+            <input type="file" id="cameraInput" accept="image/*,video/*" capture="environment" hidden>
 
             <div class="emoji-wrapper">
-
-                <button
-                    type="button"
-                    class="tool-button"
-                    id="emojiToggle"
-                    title="Emoji"
-                >☺</button>
+                <button type="button" class="tool-button" id="emojiToggle" title="Emoji">☺</button>
 
                 <div class="emoji-menu" id="emojiMenu">
-
                     <?php
                     $emojis = [
                         '😀','😂','🥰','😍','😊','😉',
@@ -1802,64 +1624,27 @@ body {
                         '👍','👎','👏','🙏','🔥','🎉',
                         '😢','😡','🤝','✨','💖','🙌'
                     ];
-
                     foreach ($emojis as $emoji):
                     ?>
-
-                        <button
-                            type="button"
-                            class="emoji-option"
-                            data-emoji="<?= chatEscape($emoji) ?>"
-                        ><?= chatEscape($emoji) ?></button>
-
+                        <button type="button" class="emoji-option" data-emoji="<?= chatEscape($emoji) ?>"><?= chatEscape($emoji) ?></button>
                     <?php endforeach; ?>
-
                 </div>
-
             </div>
 
             <div class="recording-bar" id="recordingBar">
-
                 <span class="recording-dot"></span>
-
-                <span class="recording-time" id="recordingTime">
-                    Recording 00:00
-                </span>
-
-                <button type="button" id="cancelRecording" title="Cancel recording">
-                    ✕
-                </button>
-
-                <button type="button" id="stopRecording" title="Stop recording">
-                    ■
-                </button>
-
+                <span class="recording-time" id="recordingTime">Recording 00:00</span>
+                <button type="button" id="cancelRecording" title="Cancel recording">✕</button>
+                <button type="button" id="stopRecording" title="Stop recording">■</button>
             </div>
 
             <div class="composer-inner" id="composerInner">
-
                 <div class="reply-preview" id="replyPreview">
-
                     <div class="reply-preview-content">
-
-                        <div class="reply-preview-title">
-                            Replying to message
-                        </div>
-
-                        <div
-                            class="reply-preview-text"
-                            id="replyPreviewText"
-                        ></div>
-
+                        <div class="reply-preview-title">Replying to message</div>
+                        <div class="reply-preview-text" id="replyPreviewText"></div>
                     </div>
-
-                    <button
-                        type="button"
-                        class="cancel-reply"
-                        id="cancelReply"
-                        title="Cancel reply"
-                    >&times;</button>
-
+                    <button type="button" class="cancel-reply" id="cancelReply" title="Cancel reply">&times;</button>
                 </div>
 
                 <textarea
@@ -1870,23 +1655,10 @@ body {
                     maxlength="5000"
                     required
                 ></textarea>
-
             </div>
 
-            <button
-                type="button"
-                class="tool-button"
-                id="micButton"
-                title="Record voice message"
-            >🎤</button>
-
-            <button
-                type="submit"
-                class="send-button"
-                id="sendButton"
-                title="Send message"
-            >➤</button>
-
+            <button type="button" class="tool-button" id="micButton" title="Record voice message">🎤</button>
+            <button type="submit" class="send-button" id="sendButton" title="Send message">➤</button>
         </form>
 
     </main>
@@ -1894,8 +1666,6 @@ body {
 </div>
 
 <script>
-
-// CALLING CONFIGURATION
 window.WHATSAPP_CALL_CONFIG = {
     apiUrl: '../api/calls.php',
     chatId: <?= (int)$chatId ?>,
@@ -1904,8 +1674,6 @@ window.WHATSAPP_CALL_CONFIG = {
     otherName: <?= json_encode($otherName, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>,
     csrfToken: <?= json_encode($csrfToken) ?>
 };
-
-// BASIC ELEMENTS
 
 const chatId = <?= $chatId ?>;
 const currentUserId = <?= $currentUserId ?>;
@@ -1973,10 +1741,7 @@ let recordingStartedAt = 0;
 let recordingInterval = null;
 let recordingObjectUrl = null;
 
-// ESCAPE HTML
-
 function escapeHTML(value) {
-
     return String(value).replace(/[&<>"']/g, function(character) {
         return {
             '&': '&amp;',
@@ -1986,91 +1751,46 @@ function escapeHTML(value) {
             "'": '&#039;'
         }[character];
     });
-
 }
 
-// PARSE JSON RESPONSE
-
 async function parseJSONResponse(response) {
-
     const responseText = await response.text();
-
     try {
         return JSON.parse(responseText);
     } catch (error) {
         console.error('Invalid server response:', responseText);
         throw new Error('Invalid server response. Check PHP error logs.');
     }
-
 }
 
-// MESSAGE CONTENT HTML
-
 function createMessageContent(message) {
-
     const type = message.message_type || 'text';
     const messageId = Number(message.id);
     const mediaUrl = 'media_view.php?id=' + messageId;
 
     if (type === 'image') {
-        return `
-            <img
-                class="message-media"
-                src="${mediaUrl}"
-                alt="Shared image"
-                loading="lazy"
-            >
-        `;
+        return `<img class="message-media" src="${mediaUrl}" alt="Shared image" loading="lazy">`;
     }
 
     if (type === 'video') {
-        return `
-            <video
-                class="message-media"
-                controls
-                preload="metadata"
-                src="${mediaUrl}"
-            ></video>
-        `;
+        return `<video class="message-media" controls preload="metadata" src="${mediaUrl}"></video>`;
     }
 
     if (type === 'document') {
-        return `
-            <a
-                class="document-link"
-                href="${mediaUrl}&download=1"
-            >
-                <span class="document-icon">📄</span>
-                <span class="document-info">
-                    <span class="document-title">Document attachment</span>
-                    <span class="document-subtitle">Click to download</span>
-                </span>
-            </a>
-        `;
+        return `<a class="document-link" href="${mediaUrl}&download=1"><span class="document-icon">📄</span><span class="document-info"><span class="document-title">Document attachment</span><span class="document-subtitle">Click to download</span></span></a>`;
     }
 
     if (type === 'voice' || type === 'audio') {
-        return `
-            <audio controls preload="metadata" src="${mediaUrl}"></audio>
-        `;
+        return `<audio controls preload="metadata" src="${mediaUrl}"></audio>`;
     }
 
-    return escapeHTML(message.body || '');
+    return escapeHTML((message.body || '').trim());
 }
 
-// MENU OPEN / CLOSE
-
 chatMenuToggle.addEventListener('click', function(event) {
-
     event.stopPropagation();
-
     const isOpen = chatMenu.classList.toggle('open');
-
-    chatMenuToggle.setAttribute(
-        'aria-expanded',
-        isOpen ? 'true' : 'false'
-    );
-
+    chatMenuToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
 });
 
 function closeChatMenu() {
@@ -2079,73 +1799,45 @@ function closeChatMenu() {
 }
 
 document.addEventListener('click', function(event) {
-
     if (!chatMenu.contains(event.target)) {
         closeChatMenu();
     }
-
 });
 
-// ATTACHMENT MENU
-
 attachmentToggle.addEventListener('click', function(event) {
-
     event.stopPropagation();
-
     attachmentMenu.classList.toggle('open');
     emojiMenu.classList.remove('open');
-
 });
 
 attachmentMenu.addEventListener('click', function(event) {
-
     const button = event.target.closest('[data-file-kind]');
-
     if (!button) return;
 
     const kind = button.dataset.fileKind;
-
     attachmentMenu.classList.remove('open');
 
-    if (kind === 'media') {
-        mediaInput.click();
-    }
-
-    if (kind === 'document') {
-        documentInput.click();
-    }
-
-    if (kind === 'camera') {
-        cameraInput.click();
-    }
-
+    if (kind === 'media') mediaInput.click();
+    if (kind === 'document') documentInput.click();
+    if (kind === 'camera') cameraInput.click();
 });
 
-// EMOJI MENU
-
 emojiToggle.addEventListener('click', function(event) {
-
     event.stopPropagation();
-
     emojiMenu.classList.toggle('open');
     attachmentMenu.classList.remove('open');
-
 });
 
 emojiMenu.addEventListener('click', function(event) {
-
     const button = event.target.closest('[data-emoji]');
-
     if (!button) return;
 
     insertEmoji(button.dataset.emoji);
     emojiMenu.classList.remove('open');
     messageInput.focus();
-
 });
 
 function insertEmoji(emoji) {
-
     const start = messageInput.selectionStart;
     const end = messageInput.selectionEnd;
     const currentValue = messageInput.value;
@@ -2156,42 +1848,26 @@ function insertEmoji(emoji) {
         currentValue.substring(end);
 
     const cursorPosition = start + emoji.length;
-
-    messageInput.setSelectionRange(
-        cursorPosition,
-        cursorPosition
-    );
-
+    messageInput.setSelectionRange(cursorPosition, cursorPosition);
     messageInput.dispatchEvent(new Event('input'));
-
 }
 
-// CLOSE FLOATING MENUS WHEN CLICKING OUTSIDE
-
 document.addEventListener('click', function(event) {
-
     if (!event.target.closest('.attachment-wrapper')) {
         attachmentMenu.classList.remove('open');
     }
-
     if (!event.target.closest('.emoji-wrapper')) {
         emojiMenu.classList.remove('open');
     }
-
 });
 
-// ENABLE / DISABLE THREE-DOT MENU OPTIONS
-
 function updateMenuOptions() {
-
     const buttons = chatMenu.querySelectorAll('[data-chat-action]');
 
     if (!selectedMessage) {
-
         buttons.forEach(function(button) {
             button.disabled = true;
         });
-
         chatMenuHint.textContent = 'Select a message first';
         return;
     }
@@ -2200,32 +1876,24 @@ function updateMenuOptions() {
     const isDeleted = selectedMessage.dataset.isDeleted === '1';
 
     buttons.forEach(function(button) {
-
         const action = button.dataset.chatAction;
-
         if (isDeleted) {
             button.disabled = true;
             return;
         }
-
         if (action === 'edit' || action === 'delete') {
             button.disabled = !isOwn;
         } else {
             button.disabled = false;
         }
-
     });
 
     chatMenuHint.textContent = isOwn
         ? 'Your message selected'
         : 'Message selected';
-
 }
 
-// SELECT MESSAGE
-
 messagesArea.addEventListener('click', function(event) {
-
     if (
         event.target.closest('a') ||
         event.target.closest('audio') ||
@@ -2236,68 +1904,36 @@ messagesArea.addEventListener('click', function(event) {
     }
 
     const message = event.target.closest('.message');
-
-    if (!message) {
-        return;
-    }
+    if (!message) return;
 
     if (selectedMessage === message) {
-
         message.classList.remove('selected');
         selectedMessage = null;
-
     } else {
-
         if (selectedMessage) {
             selectedMessage.classList.remove('selected');
         }
-
         selectedMessage = message;
         selectedMessage.classList.add('selected');
-
     }
 
     updateMenuOptions();
-
 });
 
-// CLEAR SELECTED MESSAGE
-
-function clearSelectedMessage() {
-
-    if (selectedMessage) {
-        selectedMessage.classList.remove('selected');
-    }
-
-    selectedMessage = null;
-    updateMenuOptions();
-
-}
-
-// REPLY PREVIEW
-
 function clearReplyPreview() {
-
     replyMessageId = null;
     replyPreview.style.display = 'none';
     replyPreviewText.textContent = '';
-
 }
 
 cancelReply.addEventListener('click', clearReplyPreview);
 
-// ADD NEW MESSAGE
-
 function addMessage(message) {
-
-    if (document.querySelector(
-        '[data-message-id="' + message.id + '"]'
-    )) {
+    if (document.querySelector('[data-message-id="' + message.id + '"]')) {
         return;
     }
 
     const emptyMessage = document.getElementById('emptyMessages');
-
     if (emptyMessage) {
         emptyMessage.remove();
     }
@@ -2306,9 +1942,7 @@ function addMessage(message) {
     const messageType = message.message_type || 'text';
 
     const messageElement = document.createElement('div');
-
-    messageElement.className = 'message ' +
-        (isSent ? 'sent' : 'received');
+    messageElement.className = 'message ' + (isSent ? 'sent' : 'received');
 
     messageElement.dataset.messageId = message.id;
     messageElement.dataset.messageBody = message.body || '';
@@ -2320,44 +1954,21 @@ function addMessage(message) {
         ? '<span class="edited-label">edited</span>'
         : '';
 
-    messageElement.innerHTML = `
-        <div class="message-body">
-            ${createMessageContent(message)}
-        </div>
-
-        <div class="message-meta">
-            ${editedLabel}
-            <span>${escapeHTML(message.time || '')}</span>
-        </div>
-    `;
+    messageElement.innerHTML = `<div class="message-body">${createMessageContent(message)}</div><div class="message-meta">${editedLabel}<span>${escapeHTML(message.time || '')}</span></div>`;
 
     messagesArea.appendChild(messageElement);
 
-    lastMessageId = Math.max(
-        lastMessageId,
-        Number(message.id)
-    );
-
+    lastMessageId = Math.max(lastMessageId, Number(message.id));
     messagesArea.dataset.lastId = lastMessageId;
     messagesArea.scrollTop = messagesArea.scrollHeight;
-
 }
 
-// SEND TEXT MESSAGE
-
 messageForm.addEventListener('submit', async function(event) {
-
     event.preventDefault();
-
-    if (isSending) {
-        return;
-    }
+    if (isSending) return;
 
     const messageText = messageInput.value.trim();
-
-    if (messageText === '') {
-        return;
-    }
+    if (messageText === '') return;
 
     isSending = true;
     sendButton.disabled = true;
@@ -2366,25 +1977,17 @@ messageForm.addEventListener('submit', async function(event) {
     const formData = new FormData(messageForm);
 
     try {
-
-        const response = await fetch(
-            'chat.php?chat_id=' + chatId,
-            {
-                method: 'POST',
-                body: formData,
-                credentials: 'same-origin',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
-            }
-        );
+        const response = await fetch('chat.php?chat_id=' + chatId, {
+            method: 'POST',
+            body: formData,
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        });
 
         const result = await parseJSONResponse(response);
 
         if (!response.ok || !result.success) {
-            throw new Error(
-                result.message || 'Unable to send message.'
-            );
+            throw new Error(result.message || 'Unable to send message.');
         }
 
         messageInput.value = '';
@@ -2394,74 +1997,49 @@ messageForm.addEventListener('submit', async function(event) {
         addMessage(result.message);
 
     } catch (error) {
-
         sendError.textContent = error.message;
         sendError.style.display = 'block';
-
         console.error('Send message error:', error);
-
     } finally {
-
         isSending = false;
         sendButton.disabled = false;
         messageInput.focus();
-
     }
-
 });
 
-// FETCH NEW MESSAGES
-
 async function fetchNewMessages() {
-
     try {
-
         const response = await fetch(
-            'chat.php?chat_id=' + chatId +
-            '&ajax=messages&after_id=' + lastMessageId,
+            'chat.php?chat_id=' + chatId + '&ajax=messages&after_id=' + lastMessageId,
             {
                 method: 'GET',
                 cache: 'no-store',
                 credentials: 'same-origin',
-                headers: {
-                    'X-Requested-With': 'XMLHttpRequest'
-                }
+                headers: { 'X-Requested-With': 'XMLHttpRequest' }
             }
         );
 
         const result = await parseJSONResponse(response);
-
-        if (!response.ok || !result.success) {
-            return;
-        }
+        if (!response.ok || !result.success) return;
 
         result.messages.forEach(function(message) {
             addMessage(message);
         });
-
     } catch (error) {
         console.error('Message refresh error:', error);
     }
-
 }
 
-// SEND MESSAGE ACTION TO chat_actions.php
-
 async function sendMessageAction(action, extraData = {}) {
-
     if (!selectedMessage) {
         alert('Please select a message first.');
         return null;
     }
 
     const formData = new FormData();
-
     formData.append('csrf_token', csrfToken);
     formData.append('action', action);
-    formData.append(
-        'message_id',
-        selectedMessage.dataset.messageId
-    );
+    formData.append('message_id', selectedMessage.dataset.messageId);
 
     Object.keys(extraData).forEach(function(key) {
         formData.append(key, extraData[key]);
@@ -2471,148 +2049,90 @@ async function sendMessageAction(action, extraData = {}) {
         method: 'POST',
         body: formData,
         credentials: 'same-origin',
-        headers: {
-            'X-Requested-With': 'XMLHttpRequest'
-        }
+        headers: { 'X-Requested-With': 'XMLHttpRequest' }
     });
 
     const result = await parseJSONResponse(response);
-
     if (!response.ok || !result.success) {
-        throw new Error(
-            result.message || 'Unable to complete this action.'
-        );
+        throw new Error(result.message || 'Unable to complete this action.');
     }
 
     return result;
-
 }
 
-// HANDLE THREE-DOT MENU ACTIONS
-
 chatMenu.addEventListener('click', async function(event) {
-
     const button = event.target.closest('[data-chat-action]');
-
-    if (!button || button.disabled) {
-        return;
-    }
+    if (!button || button.disabled || !selectedMessage) return;
 
     event.stopPropagation();
 
     const action = button.dataset.chatAction;
-    const messageId = selectedMessage?.dataset.messageId;
-    const messageBody = selectedMessage?.dataset.messageBody || '';
-
-    if (!selectedMessage) {
-        return;
-    }
+    const messageId = selectedMessage.dataset.messageId;
+    const messageBody = selectedMessage.dataset.messageBody || '';
 
     closeChatMenu();
 
     try {
-
         if (action === 'reply_preview') {
-
             const result = await sendMessageAction('reply_preview');
             const replyData = result.data || {};
-
             replyMessageId = messageId;
-
-            replyPreviewText.textContent =
-                replyData.message_body || messageBody;
-
+            replyPreviewText.textContent = replyData.message_body || messageBody;
             replyPreview.style.display = 'flex';
             messageInput.focus();
-
             return;
         }
 
         if (action === 'edit') {
-
             if (selectedMessage.dataset.isOwn !== '1') {
                 alert('You can only edit your own messages.');
                 return;
             }
-
             if (selectedMessage.dataset.messageType !== 'text') {
                 alert('Only text messages can be edited.');
                 return;
             }
-
-            const newMessage = prompt(
-                'Edit your message:',
-                messageBody
-            );
-
-            if (newMessage === null) {
-                return;
-            }
-
+            const newMessage = prompt('Edit your message:', messageBody);
+            if (newMessage === null) return;
             if (newMessage.trim() === '') {
                 alert('Message cannot be empty.');
                 return;
             }
-
-            const result = await sendMessageAction('edit', {
-                message_body: newMessage.trim()
-            });
-
+            const result = await sendMessageAction('edit', { message_body: newMessage.trim() });
             alert(result.message || 'Message updated successfully.');
             window.location.reload();
             return;
         }
 
         if (action === 'delete') {
-
             if (selectedMessage.dataset.isOwn !== '1') {
                 alert('You can only delete your own messages.');
                 return;
             }
-
-            const confirmed = confirm(
-                'Are you sure you want to delete this message?'
-            );
-
-            if (!confirmed) {
-                return;
-            }
-
+            if (!confirm('Are you sure you want to delete this message?')) return;
             const result = await sendMessageAction('delete');
-
             alert(result.message || 'Message deleted successfully.');
             window.location.reload();
             return;
         }
 
         if (action === 'star') {
-
             const result = await sendMessageAction('star');
-
             alert(result.message || 'Message starred successfully.');
             window.location.reload();
             return;
         }
 
         if (action === 'pin') {
-
             const result = await sendMessageAction('pin');
-
             alert(result.message || 'Message pinned successfully.');
             window.location.reload();
             return;
         }
 
         if (action === 'forward') {
-
-            const destinationChatId = prompt(
-                'Enter the destination chat ID:'
-            );
-
-            if (destinationChatId === null) {
-                return;
-            }
-
+            const destinationChatId = prompt('Enter the destination chat ID:');
+            if (destinationChatId === null) return;
             if (
                 destinationChatId.trim() === '' ||
                 !/^[0-9]+$/.test(destinationChatId.trim()) ||
@@ -2621,67 +2141,35 @@ chatMenu.addEventListener('click', async function(event) {
                 alert('Please enter a valid chat ID.');
                 return;
             }
-
             const result = await sendMessageAction('forward', {
                 destination_chat_id: destinationChatId.trim()
             });
-
             alert(result.message || 'Message forwarded successfully.');
             window.location.reload();
             return;
         }
-
     } catch (error) {
-
         console.error('Message action error:', error);
         alert(error.message || 'Something went wrong.');
-
     }
-
 });
 
-// FILE SIZE FORMAT
-
 function formatFileSize(bytes) {
-
-    if (bytes < 1024) {
-        return bytes + ' B';
-    }
-
-    if (bytes < 1024 * 1024) {
-        return (bytes / 1024).toFixed(1) + ' KB';
-    }
-
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
     return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-
 }
-
-// DETERMINE MEDIA TYPE
 
 function getMediaType(file) {
-
-    if (file.type.startsWith('image/')) {
-        return 'image';
-    }
-
-    if (file.type.startsWith('video/')) {
-        return 'video';
-    }
-
+    if (file.type.startsWith('image/')) return 'image';
+    if (file.type.startsWith('video/')) return 'video';
     return '';
-
 }
 
-// PREPARE FILE PREVIEW
-
 function prepareFile(file, forcedType = '') {
-
-    if (!file) {
-        return;
-    }
+    if (!file) return;
 
     const mediaType = forcedType || getMediaType(file);
-
     if (!mediaType && forcedType !== 'document') {
         alert('This file type is not supported.');
         return;
@@ -2696,84 +2184,50 @@ function prepareFile(file, forcedType = '') {
     selectedFileType = forcedType || mediaType;
 
     filePreviewMedia.innerHTML = '';
-
     previewName.textContent = file.name;
     previewSize.textContent = formatFileSize(file.size);
 
     if (mediaType === 'image') {
-
         selectedFilePreviewUrl = URL.createObjectURL(file);
-
         const image = document.createElement('img');
         image.src = selectedFilePreviewUrl;
         image.alt = 'Selected image';
-
         filePreviewMedia.appendChild(image);
-
     } else if (mediaType === 'video') {
-
         selectedFilePreviewUrl = URL.createObjectURL(file);
-
         const video = document.createElement('video');
         video.src = selectedFilePreviewUrl;
         video.controls = true;
-
         filePreviewMedia.appendChild(video);
-
     } else {
-
         const icon = document.createElement('div');
         icon.textContent = '📄';
         icon.style.fontSize = '32px';
-
         filePreviewMedia.appendChild(icon);
-
     }
 
     filePreview.style.display = 'flex';
-
     composerInner.style.display = 'none';
     micButton.style.display = 'none';
     sendButton.style.display = 'none';
-
 }
 
-// FILE INPUT EVENTS
-
 mediaInput.addEventListener('change', function() {
-
-    if (this.files && this.files[0]) {
-        prepareFile(this.files[0]);
-    }
-
+    if (this.files && this.files[0]) prepareFile(this.files[0]);
     this.value = '';
-
 });
 
 cameraInput.addEventListener('change', function() {
-
-    if (this.files && this.files[0]) {
-        prepareFile(this.files[0]);
-    }
-
+    if (this.files && this.files[0]) prepareFile(this.files[0]);
     this.value = '';
-
 });
 
 documentInput.addEventListener('change', function() {
-
-    if (this.files && this.files[0]) {
-        prepareFile(this.files[0], 'document');
-    }
-
+    if (this.files && this.files[0]) prepareFile(this.files[0], 'document');
     this.value = '';
-
 });
 
-// CLEAR FILE PREVIEW
-
 function clearFilePreview() {
-
     selectedFile = null;
     selectedFileType = '';
 
@@ -2788,150 +2242,100 @@ function clearFilePreview() {
     composerInner.style.display = '';
     micButton.style.display = '';
     sendButton.style.display = '';
-
 }
 
 cancelFile.addEventListener('click', clearFilePreview);
 
-// UPLOAD MEDIA FILE
-
 async function uploadMediaFile(file, type) {
-
-    if (isSending) {
-        return;
-    }
+    if (isSending) return;
 
     isSending = true;
     sendFile.disabled = true;
     sendError.style.display = 'none';
 
     const formData = new FormData();
-
     formData.append('csrf_token', csrfToken);
     formData.append('chat_id', chatId);
     formData.append('media_type', type);
     formData.append('media_file', file);
 
     try {
-
         const response = await fetch('media_upload.php', {
             method: 'POST',
             body: formData,
             credentials: 'same-origin',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
 
         const result = await parseJSONResponse(response);
-
         if (!response.ok || !result.success) {
-            throw new Error(
-                result.message || 'Unable to upload this file.'
-            );
+            throw new Error(result.message || 'Unable to upload this file.');
         }
 
         const uploadedMessage = result.message || result.data || result;
 
-        const message = {
+        addMessage({
             id: uploadedMessage.id,
             sender_id: uploadedMessage.sender_id || currentUserId,
             message_type: uploadedMessage.message_type || type,
             body: uploadedMessage.body || '',
-            time: uploadedMessage.time || new Date().toLocaleTimeString(
-                [],
-                { hour: '2-digit', minute: '2-digit' }
-            ),
+            time: uploadedMessage.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             is_edited: false
-        };
+        });
 
-        addMessage(message);
         clearFilePreview();
-
     } catch (error) {
-
         sendError.textContent = error.message;
         sendError.style.display = 'block';
-
         console.error('Media upload error:', error);
-
     } finally {
-
         isSending = false;
         sendFile.disabled = false;
-
     }
-
 }
 
-// SEND SELECTED FILE
-
 sendFile.addEventListener('click', function() {
-
-    if (!selectedFile || !selectedFileType) {
-        return;
-    }
-
+    if (!selectedFile || !selectedFileType) return;
     uploadMediaFile(selectedFile, selectedFileType);
-
 });
 
-// VOICE RECORDING
-
 function stopRecordingTimer() {
-
     if (recordingInterval) {
         clearInterval(recordingInterval);
         recordingInterval = null;
     }
-
 }
 
 function releaseRecordingStream() {
-
     if (recordingStream) {
         recordingStream.getTracks().forEach(function(track) {
             track.stop();
         });
-
         recordingStream = null;
     }
-
 }
 
 function formatRecordingTime(seconds) {
-
     const minutes = Math.floor(seconds / 60);
     const remainingSeconds = seconds % 60;
-
-    return String(minutes).padStart(2, '0') +
-        ':' +
-        String(remainingSeconds).padStart(2, '0');
-
+    return String(minutes).padStart(2, '0') + ':' + String(remainingSeconds).padStart(2, '0');
 }
 
 async function startVoiceRecording() {
-
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
         alert('Voice recording is not supported in this browser.');
         return;
     }
-
     if (!window.MediaRecorder) {
         alert('Your browser does not support voice recording.');
         return;
     }
 
     try {
-
-        recordingStream = await navigator.mediaDevices.getUserMedia({
-            audio: true
-        });
-
+        recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
         recordedChunks = [];
 
         let options = {};
-
         if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
             options.mimeType = 'audio/webm;codecs=opus';
         } else if (MediaRecorder.isTypeSupported('audio/ogg;codecs=opus')) {
@@ -2941,15 +2345,12 @@ async function startVoiceRecording() {
         mediaRecorder = new MediaRecorder(recordingStream, options);
 
         mediaRecorder.addEventListener('dataavailable', function(event) {
-
             if (event.data && event.data.size > 0) {
                 recordedChunks.push(event.data);
             }
-
         });
 
         mediaRecorder.addEventListener('stop', function() {
-
             if (recordedChunks.length === 0) {
                 releaseRecordingStream();
                 return;
@@ -2966,7 +2367,6 @@ async function startVoiceRecording() {
             }
 
             recordingObjectUrl = URL.createObjectURL(recordedBlob);
-
             recordingAudio.src = recordingObjectUrl;
 
             recordingBar.style.display = 'none';
@@ -2975,11 +2375,9 @@ async function startVoiceRecording() {
             composerInner.style.display = 'none';
             micButton.style.display = 'none';
             sendButton.style.display = 'none';
-
         });
 
         mediaRecorder.start();
-
         recordingStartedAt = Date.now();
 
         recordingBar.style.display = 'flex';
@@ -2990,72 +2388,41 @@ async function startVoiceRecording() {
         recordingTime.textContent = 'Recording 00:00';
 
         recordingInterval = setInterval(function() {
-
-            const seconds = Math.floor(
-                (Date.now() - recordingStartedAt) / 1000
-            );
-
-            recordingTime.textContent =
-                'Recording ' + formatRecordingTime(seconds);
-
+            const seconds = Math.floor((Date.now() - recordingStartedAt) / 1000);
+            recordingTime.textContent = 'Recording ' + formatRecordingTime(seconds);
         }, 1000);
 
     } catch (error) {
-
         console.error('Microphone error:', error);
-
-        alert(
-            'Microphone permission is required to record a voice message.'
-        );
-
+        alert('Microphone permission is required to record a voice message.');
         releaseRecordingStream();
-
     }
-
 }
 
 micButton.addEventListener('click', startVoiceRecording);
 
-// STOP RECORDING
-
 stopRecordingButton.addEventListener('click', function() {
-
     if (mediaRecorder && mediaRecorder.state === 'recording') {
-
         stopRecordingTimer();
         mediaRecorder.stop();
-
     }
-
 });
 
-// CANCEL ACTIVE RECORDING
-
 cancelRecordingButton.addEventListener('click', function() {
-
     stopRecordingTimer();
-
     if (mediaRecorder && mediaRecorder.state !== 'inactive') {
         mediaRecorder.stop();
     }
-
     releaseRecordingStream();
-
     recordedChunks = [];
     recordedBlob = null;
-
     recordingBar.style.display = 'none';
-
     composerInner.style.display = '';
     micButton.style.display = '';
     sendButton.style.display = '';
-
 });
 
-// CANCEL RECORDED VOICE PREVIEW
-
 function clearRecordingPreview() {
-
     recordedBlob = null;
     recordingAudio.pause();
     recordingAudio.removeAttribute('src');
@@ -3067,28 +2434,17 @@ function clearRecordingPreview() {
     }
 
     recordingPreview.style.display = 'none';
-
     composerInner.style.display = '';
     micButton.style.display = '';
     sendButton.style.display = '';
-
 }
 
-cancelRecordingPreview.addEventListener(
-    'click',
-    clearRecordingPreview
-);
-
-// SEND VOICE RECORDING
+cancelRecordingPreview.addEventListener('click', clearRecordingPreview);
 
 sendRecordingButton.addEventListener('click', async function() {
-
-    if (!recordedBlob) {
-        return;
-    }
+    if (!recordedBlob) return;
 
     let extension = 'webm';
-
     if (recordedBlob.type.includes('ogg')) {
         extension = 'ogg';
     } else if (recordedBlob.type.includes('mp4')) {
@@ -3098,17 +2454,13 @@ sendRecordingButton.addEventListener('click', async function() {
     const voiceFile = new File(
         [recordedBlob],
         'voice-message.' + extension,
-        {
-            type: recordedBlob.type || 'audio/webm'
-        }
+        { type: recordedBlob.type || 'audio/webm' }
     );
 
     sendRecordingButton.disabled = true;
 
     try {
-
         const formData = new FormData();
-
         formData.append('csrf_token', csrfToken);
         formData.append('chat_id', chatId);
         formData.append('media_type', 'voice');
@@ -3118,17 +2470,12 @@ sendRecordingButton.addEventListener('click', async function() {
             method: 'POST',
             body: formData,
             credentials: 'same-origin',
-            headers: {
-                'X-Requested-With': 'XMLHttpRequest'
-            }
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
         });
 
         const result = await parseJSONResponse(response);
-
         if (!response.ok || !result.success) {
-            throw new Error(
-                result.message || 'Unable to send voice message.'
-            );
+            throw new Error(result.message || 'Unable to send voice message.');
         }
 
         const uploadedMessage = result.message || result.data || result;
@@ -3138,91 +2485,45 @@ sendRecordingButton.addEventListener('click', async function() {
             sender_id: uploadedMessage.sender_id || currentUserId,
             message_type: uploadedMessage.message_type || 'voice',
             body: uploadedMessage.body || '',
-            time: uploadedMessage.time || new Date().toLocaleTimeString(
-                [],
-                { hour: '2-digit', minute: '2-digit' }
-            ),
+            time: uploadedMessage.time || new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
             is_edited: false
         });
 
         clearRecordingPreview();
-
     } catch (error) {
-
         sendError.textContent = error.message;
         sendError.style.display = 'block';
-
         console.error('Voice upload error:', error);
-
     } finally {
-
         sendRecordingButton.disabled = false;
-
     }
-
 });
 
-// ENTER SENDS; SHIFT + ENTER CREATES NEW LINE
-
 messageInput.addEventListener('keydown', function(event) {
-
     if (event.key === 'Enter' && !event.shiftKey) {
-
         event.preventDefault();
-
         if (this.value.trim() !== '') {
             messageForm.requestSubmit();
         }
-
     }
-
 });
-
-// AUTO RESIZE TEXTAREA
 
 messageInput.addEventListener('input', function() {
-
     this.style.height = 'auto';
-
-    this.style.height = Math.min(
-        this.scrollHeight,
-        120
-    ) + 'px';
-
+    this.style.height = Math.min(this.scrollHeight, 120) + 'px';
 });
-
-// SEARCH CONVERSATIONS AND CONTACTS
 
 searchInput.addEventListener('input', function() {
-
     const searchTerm = this.value.toLowerCase().trim();
-
-    document.querySelectorAll(
-        '#chatList .chat-item'
-    ).forEach(function(item) {
-
+    document.querySelectorAll('#chatList .chat-item').forEach(function(item) {
         const searchText = item.dataset.search || '';
-
-        item.style.display = searchText.includes(searchTerm)
-            ? ''
-            : 'none';
-
+        item.style.display = searchText.includes(searchTerm) ? '' : 'none';
     });
-
 });
 
-// INITIALIZE MENU
-
 updateMenuOptions();
-
-// SCROLL TO LATEST MESSAGE
-
 messagesArea.scrollTop = messagesArea.scrollHeight;
-
-// AUTO REFRESH EVERY 2 SECONDS
-
 setInterval(fetchNewMessages, 2000);
-
 </script>
 <script src="../assets/js/calls.js"></script>
 

@@ -1,4 +1,3 @@
-
 /* NAVIGATION */
 
 .nav-sidebar {
@@ -427,17 +426,22 @@
 /* MESSAGE BUBBLE FIX */
 
 .message {
+    display: inline-block;
     width: fit-content;
-    max-width: min(70%, 520px);
-    min-width: 0;
-    padding: 8px 10px 5px;
+    max-width: min(68%, 520px);
+    min-width: 75px;
+    height: auto;
+    flex-shrink: 0;
+    padding: 8px 12px 6px;
 }
 
 .message-body {
-    white-space: pre-wrap;
+    white-space: pre-line;
     overflow-wrap: break-word;
-    word-break: normal;
-    line-height: 1.45;
+    word-break: break-word;
+    line-height: 1.4;
+    margin: 0;
+    padding: 0;
 }
 
 /* IMAGE PREVIEW */
@@ -456,10 +460,10 @@
 
 .message audio {
     display: block;
-    width: 280px;
+    width: 260px;
     max-width: 100%;
-    height: 45px;
-    margin: 5px 0;
+    height: 40px;
+    margin: 4px 0;
 }
 
 /* VIDEO */
@@ -476,7 +480,6 @@
 
 .messages {
     gap: 8px;
-    align-items: stretch;
 }
 
 /* MOBILE */
