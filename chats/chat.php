@@ -1,4 +1,3 @@
-
 <?php
 require_once __DIR__ . '/../config/database.php';
 
@@ -61,8 +60,6 @@ $csrfToken = csrf_token();
 
 try {
 
-    // VERIFY CHAT MEMBERSHIP AND LOAD OTHER USER
-
     $stmt = $conn->prepare(
         "SELECT
             c.id AS chat_id,
@@ -124,8 +121,6 @@ try {
             ? $activeChat['display_name']
             : $activeChat['username']);
 
-    // AJAX: FETCH NEW MESSAGES INCLUDING MEDIA
-
     if ($isAjaxMessages) {
 
         $afterId = max(0, (int) ($_GET['after_id'] ?? 0));
@@ -169,8 +164,6 @@ try {
             'messages' => $newMessages
         ]);
     }
-
-    // AJAX: SEND TEXT MESSAGE
 
     if ($isAjaxSend) {
 
@@ -229,8 +222,6 @@ try {
 
             $conn->commit();
 
-            // Notification is optional.
-
             try {
                 $stmt = $conn->prepare(
                     "INSERT INTO notifications
@@ -280,8 +271,6 @@ try {
         }
     }
 
-    // LOAD INITIAL MESSAGES
-
     $stmt = $conn->prepare(
         "SELECT
             m.id,
@@ -298,8 +287,6 @@ try {
 
     $stmt->execute([$chatId]);
     $messages = $stmt->fetchAll();
-
-    // LOAD CONVERSATION SIDEBAR
 
     $stmt = $conn->prepare(
         "SELECT
@@ -343,8 +330,6 @@ try {
     ]);
 
     $conversations = $stmt->fetchAll();
-
-    // SAVED CONTACTS WITHOUT CONVERSATIONS
 
     $stmt = $conn->prepare(
         "SELECT
@@ -401,8 +386,6 @@ try {
     $error = 'Something went wrong while loading this chat.';
 }
 
-// PAGE VARIABLES
-
 $profilePicture = $activeChat['profile_picture'] ?? '';
 $phoneNumber = $activeChat['phone_number'] ?? '';
 $isOnline = !empty($activeChat['is_online']);
@@ -433,7 +416,8 @@ $lastMessageId = !empty($messages)
 
 body {
     font-family: Arial, Helvetica, sans-serif;
-    background: #d9dedb;
+    background: #0b141a;
+    color: #e9edef;
     height: 100vh;
     overflow: hidden;
 }
@@ -442,7 +426,7 @@ body {
     display: flex;
     width: 100%;
     height: 100vh;
-    background: #fff;
+    background: #111b21;
 }
 
 /* SIDEBAR */
@@ -450,15 +434,15 @@ body {
 .sidebar {
     width: 360px;
     min-width: 300px;
-    background: #fff;
-    border-right: 1px solid #ddd;
+    background: #111b21;
+    border-right: 1px solid #2a3942;
     display: flex;
     flex-direction: column;
 }
 
 .sidebar-header {
     height: 65px;
-    background: #f0f2f5;
+    background: #202c33;
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -468,32 +452,38 @@ body {
 .brand {
     font-size: 21px;
     font-weight: bold;
-    color: #008069;
+    color: #00a884;
 }
 
 .sidebar-header a {
     text-decoration: none;
-    color: #54656f;
+    color: #aebac1;
     font-size: 13px;
 }
 
 .search-area {
     padding: 12px;
+    background: #111b21;
 }
 
 .search-area input {
     width: 100%;
     border: none;
     outline: none;
-    background: #f0f2f5;
+    background: #202c33;
+    color: #e9edef;
     padding: 11px 15px;
     border-radius: 8px;
     font-size: 14px;
 }
 
+.search-area input::placeholder {
+    color: #8696a0;
+}
+
 .section-heading {
     padding: 12px 16px 8px;
-    color: #008069;
+    color: #00a884;
     font-size: 12px;
     font-weight: bold;
     text-transform: uppercase;
@@ -510,13 +500,13 @@ body {
     gap: 12px;
     padding: 12px 15px;
     text-decoration: none;
-    color: #111;
-    border-bottom: 1px solid #f0f0f0;
+    color: #e9edef;
+    border-bottom: 1px solid #202c33;
 }
 
 .chat-item:hover,
 .chat-item.active {
-    background: #f0f2f5;
+    background: #202c33;
 }
 
 .avatar {
@@ -524,8 +514,8 @@ body {
     height: 48px;
     min-width: 48px;
     border-radius: 50%;
-    background: #dfe5e7;
-    color: #54656f;
+    background: #37474f;
+    color: #e9edef;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -552,10 +542,11 @@ body {
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
+    color: #e9edef;
 }
 
 .chat-preview {
-    color: #667781;
+    color: #8696a0;
     font-size: 13px;
     white-space: nowrap;
     overflow: hidden;
@@ -564,7 +555,7 @@ body {
 
 .empty-list {
     padding: 15px;
-    color: #667781;
+    color: #8696a0;
     font-size: 13px;
 }
 
@@ -592,17 +583,17 @@ body {
     min-width: 0;
     display: flex;
     flex-direction: column;
-    background: #efeae2;
+    background: #0b141a;
 }
 
 .chat-header {
     height: 65px;
-    background: #f0f2f5;
+    background: #202c33;
     display: flex;
     align-items: center;
     gap: 12px;
     padding: 0 20px;
-    border-bottom: 1px solid #ddd;
+    border-bottom: 1px solid #2a3942;
     position: relative;
     z-index: 20;
 }
@@ -615,12 +606,13 @@ body {
 .header-name {
     font-size: 16px;
     font-weight: 600;
+    color: #e9edef;
 }
 
 .header-status {
     margin-top: 4px;
     font-size: 12px;
-    color: #667781;
+    color: #8696a0;
 }
 
 /* MESSAGES */
@@ -632,15 +624,15 @@ body {
     display: flex;
     flex-direction: column;
     gap: 9px;
-    background-color: #efeae2;
-    background-image: radial-gradient(#d9d4ca 0.6px, transparent 0.6px);
+    background-color: #0b141a;
+    background-image: radial-gradient(#26343c 0.6px, transparent 0.6px);
     background-size: 18px 18px;
 }
 
 .date-note {
     align-self: center;
-    background: #fff;
-    color: #54656f;
+    background: #182229;
+    color: #aebac1;
     padding: 7px 13px;
     border-radius: 8px;
     font-size: 12px;
@@ -652,7 +644,7 @@ body {
     min-width: 90px;
     padding: 9px 11px 6px;
     border-radius: 8px;
-    box-shadow: 0 1px 1px rgba(0,0,0,.08);
+    box-shadow: 0 1px 1px rgba(0,0,0,.2);
     word-wrap: break-word;
     overflow-wrap: anywhere;
     cursor: pointer;
@@ -661,25 +653,25 @@ body {
 
 .message.sent {
     align-self: flex-end;
-    background: #d9fdd3;
+    background: #005c4b;
     border-top-right-radius: 2px;
 }
 
 .message.received {
     align-self: flex-start;
-    background: #fff;
+    background: #202c33;
     border-top-left-radius: 2px;
 }
 
 .message.selected {
-    outline: 2px solid #008069;
+    outline: 2px solid #00a884;
     outline-offset: 2px;
 }
 
 .message-body {
     font-size: 14px;
     line-height: 1.5;
-    color: #111;
+    color: #e9edef;
     white-space: pre-wrap;
 }
 
@@ -689,7 +681,7 @@ body {
     align-items: center;
     gap: 5px;
     margin-top: 4px;
-    color: #667781;
+    color: #aebac1;
     font-size: 10px;
 }
 
@@ -698,16 +690,16 @@ body {
 }
 
 .deleted-message {
-    color: #667781;
+    color: #aebac1;
     font-style: italic;
 }
 
 .empty-messages {
     margin: auto;
-    background: #fff;
+    background: #202c33;
     padding: 18px 25px;
     border-radius: 10px;
-    color: #54656f;
+    color: #aebac1;
     text-align: center;
 }
 
@@ -721,7 +713,7 @@ body {
     object-fit: contain;
     border-radius: 7px;
     margin-bottom: 5px;
-    background: rgba(0,0,0,.04);
+    background: rgba(0,0,0,.15);
 }
 
 .message video.message-media {
@@ -743,9 +735,9 @@ body {
     max-width: 280px;
     padding: 12px;
     border-radius: 7px;
-    background: rgba(0,0,0,.05);
+    background: #2a3942;
     text-decoration: none;
-    color: #263238;
+    color: #e9edef;
     overflow-wrap: anywhere;
 }
 
@@ -764,7 +756,7 @@ body {
 
 .document-subtitle {
     font-size: 11px;
-    color: #667781;
+    color: #aebac1;
     margin-top: 4px;
 }
 
@@ -782,14 +774,14 @@ body {
     border: none;
     border-radius: 50%;
     background: transparent;
-    color: #54656f;
+    color: #aebac1;
     font-size: 26px;
     line-height: 1;
     cursor: pointer;
 }
 
 .chat-menu-toggle:hover {
-    background: #e4e6e8;
+    background: #2a3942;
 }
 
 .chat-menu-dropdown {
@@ -799,9 +791,10 @@ body {
     right: 0;
     width: 200px;
     padding: 6px;
-    background: #fff;
+    background: #233039;
+    border: 1px solid #37474f;
     border-radius: 8px;
-    box-shadow: 0 4px 18px rgba(0,0,0,.18);
+    box-shadow: 0 4px 18px rgba(0,0,0,.35);
     z-index: 1000;
 }
 
@@ -811,9 +804,9 @@ body {
 
 .chat-menu-hint {
     padding: 9px 12px;
-    color: #667781;
+    color: #8696a0;
     font-size: 12px;
-    border-bottom: 1px solid #eee;
+    border-bottom: 1px solid #37474f;
     margin-bottom: 4px;
 }
 
@@ -825,13 +818,13 @@ body {
     border-radius: 5px;
     background: transparent;
     text-align: left;
-    color: #303b40;
+    color: #e9edef;
     font-size: 14px;
     cursor: pointer;
 }
 
 .chat-menu-dropdown button:hover:not(:disabled) {
-    background: #f0f2f5;
+    background: #2a3942;
 }
 
 .chat-menu-dropdown button:disabled {
@@ -843,7 +836,7 @@ body {
 
 .composer {
     min-height: 70px;
-    background: #f0f2f5;
+    background: #202c33;
     padding: 12px 20px;
     display: flex;
     align-items: center;
@@ -862,7 +855,8 @@ body {
     border: none;
     outline: none;
     border-radius: 9px;
-    background: #fff;
+    background: #2a3942;
+    color: #e9edef;
     padding: 13px 16px;
     font-family: inherit;
     font-size: 14px;
@@ -870,13 +864,17 @@ body {
     max-height: 120px;
 }
 
+.composer textarea::placeholder {
+    color: #8696a0;
+}
+
 .reply-preview {
     display: none;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    background: #fff;
-    border-left: 4px solid #008069;
+    background: #2a3942;
+    border-left: 4px solid #00a884;
     padding: 9px 12px;
     margin-bottom: 8px;
     border-radius: 6px;
@@ -888,14 +886,14 @@ body {
 }
 
 .reply-preview-title {
-    color: #008069;
+    color: #00a884;
     font-size: 12px;
     font-weight: bold;
     margin-bottom: 4px;
 }
 
 .reply-preview-text {
-    color: #54656f;
+    color: #c5d1d7;
     font-size: 13px;
     overflow-wrap: anywhere;
 }
@@ -905,12 +903,12 @@ body {
     background: transparent;
     cursor: pointer;
     font-size: 20px;
-    color: #667781;
+    color: #8696a0;
 }
 
 .send-button {
     border: none;
-    background: #008069;
+    background: #00a884;
     color: white;
     width: 45px;
     height: 45px;
@@ -921,7 +919,7 @@ body {
 }
 
 .send-button:hover {
-    background: #006f5b;
+    background: #06cf9c;
 }
 
 .send-button:disabled {
@@ -934,7 +932,7 @@ body {
     height: 40px;
     border: none;
     background: transparent;
-    color: #54656f;
+    color: #aebac1;
     border-radius: 50%;
     font-size: 23px;
     cursor: pointer;
@@ -942,20 +940,20 @@ body {
 }
 
 .tool-button:hover {
-    background: #e2e6e8;
+    background: #2a3942;
 }
 
 .error-message {
-    background: #ffe5e5;
-    color: #b42318;
+    background: #512c32;
+    color: #ffb8c0;
     padding: 10px 15px;
     font-size: 13px;
     text-align: center;
 }
 
 .send-error {
-    color: #b42318;
-    background: #ffe5e5;
+    color: #ffb8c0;
+    background: #512c32;
     padding: 8px 15px;
     font-size: 12px;
     display: none;
@@ -964,7 +962,7 @@ body {
 .mobile-back {
     display: none;
     text-decoration: none;
-    color: #54656f;
+    color: #aebac1;
     font-size: 22px;
 }
 
@@ -984,9 +982,10 @@ body {
     left: 0;
     width: 210px;
     padding: 7px;
-    background: white;
+    background: #233039;
+    border: 1px solid #37474f;
     border-radius: 10px;
-    box-shadow: 0 4px 18px rgba(0,0,0,.18);
+    box-shadow: 0 4px 18px rgba(0,0,0,.35);
     z-index: 100;
 }
 
@@ -1006,13 +1005,13 @@ body {
     text-align: left;
     border-radius: 6px;
     cursor: pointer;
-    color: #303b40;
+    color: #e9edef;
     font-size: 13px;
 }
 
 .attachment-menu button:hover,
 .emoji-menu button:hover {
-    background: #f0f2f5;
+    background: #2a3942;
 }
 
 .attachment-menu span {
@@ -1048,8 +1047,8 @@ body {
     align-items: center;
     gap: 12px;
     padding: 10px 14px;
-    background: #fff;
-    border-top: 1px solid #e2e6e8;
+    background: #202c33;
+    border-top: 1px solid #37474f;
 }
 
 .file-preview img,
@@ -1069,11 +1068,12 @@ body {
     font-size: 13px;
     font-weight: bold;
     overflow-wrap: anywhere;
+    color: #e9edef;
 }
 
 .preview-size {
     font-size: 11px;
-    color: #667781;
+    color: #8696a0;
     margin-top: 4px;
 }
 
@@ -1091,12 +1091,12 @@ body {
 }
 
 .preview-cancel {
-    background: #eee;
-    color: #333;
+    background: #37474f;
+    color: #e9edef;
 }
 
 .preview-send {
-    background: #008069;
+    background: #00a884;
     color: white;
 }
 
@@ -1107,7 +1107,7 @@ body {
     align-items: center;
     gap: 12px;
     flex: 1;
-    background: #fff;
+    background: #2a3942;
     padding: 10px 13px;
     border-radius: 8px;
 }
@@ -1127,7 +1127,7 @@ body {
 .recording-time {
     flex: 1;
     font-size: 14px;
-    color: #333;
+    color: #e9edef;
 }
 
 .recording-bar button {
@@ -1135,7 +1135,7 @@ body {
     background: transparent;
     cursor: pointer;
     font-size: 18px;
-    color: #54656f;
+    color: #aebac1;
 }
 
 .recording-preview {
@@ -1143,7 +1143,7 @@ body {
     align-items: center;
     gap: 8px;
     flex: 1;
-    background: #fff;
+    background: #2a3942;
     border-radius: 8px;
     padding: 7px;
 }
@@ -1157,9 +1157,62 @@ body {
 .recording-preview button {
     border: none;
     background: transparent;
+    color: #e9edef;
     padding: 7px;
     cursor: pointer;
     font-size: 18px;
+}
+
+/* CALL BUTTONS */
+
+.call-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.call-action-button {
+    width: 38px;
+    height: 38px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: #aebac1;
+    font-size: 19px;
+    cursor: pointer;
+}
+
+.call-action-button:hover {
+    background: #2a3942;
+}
+
+/* CALL MODAL */
+
+.call-modal {
+    background: rgba(0,0,0,.75);
+}
+
+.call-panel {
+    background: #202c33;
+    color: #e9edef;
+    border: 1px solid #37474f;
+}
+
+.call-close {
+    color: #e9edef;
+}
+
+.call-status {
+    color: #aebac1;
+}
+
+.call-remote-avatar {
+    background: #37474f;
+    color: #e9edef;
+}
+
+.call-controls button {
+    cursor: pointer;
 }
 
 /* MOBILE */
@@ -1385,8 +1438,6 @@ body {
 
             <?php endforeach; ?>
 
-
-
         </div>
 
     </aside>
@@ -1433,15 +1484,12 @@ body {
 
             </div>
 
-            <!-- AUDIO AND VIDEO CALL BUTTONS -->
             <div class="call-actions">
                 <button type="button" class="call-action-button"
                     id="startAudioCall" title="Audio call" aria-label="Start audio call">☎</button>
                 <button type="button" class="call-action-button"
                     id="startVideoCall" title="Video call" aria-label="Start video call">▣</button>
             </div>
-
-            <!-- THREE DOT MENU -->
 
             <div class="chat-menu" id="chatMenu">
 
@@ -1687,8 +1735,6 @@ body {
                 value="1"
             >
 
-            <!-- ATTACHMENT BUTTON -->
-
             <div class="attachment-wrapper">
 
                 <button
@@ -1716,8 +1762,6 @@ body {
 
             </div>
 
-            <!-- HIDDEN FILE INPUTS -->
-
             <input
                 type="file"
                 id="mediaInput"
@@ -1739,8 +1783,6 @@ body {
                 capture="environment"
                 hidden
             >
-
-            <!-- EMOJI BUTTON -->
 
             <div class="emoji-wrapper">
 
@@ -1775,8 +1817,6 @@ body {
                 </div>
 
             </div>
-
-            <!-- RECORDING BAR -->
 
             <div class="recording-bar" id="recordingBar">
 
@@ -1832,8 +1872,6 @@ body {
                 ></textarea>
 
             </div>
-
-            <!-- MICROPHONE -->
 
             <button
                 type="button"

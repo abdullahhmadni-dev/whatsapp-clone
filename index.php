@@ -34,6 +34,7 @@ try {
     exit('Unable to load your account.');
 }
 
+
 // HANDLE CONTACT ACTIONS
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
@@ -142,6 +143,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
+
 // SUCCESS MESSAGES
 if (isset($_GET['contact_added'])) {
     $success = 'Contact added successfully.';
@@ -150,6 +152,7 @@ if (isset($_GET['contact_added'])) {
 if (isset($_GET['contact_removed'])) {
     $success = 'Contact removed successfully.';
 }
+
 
 // FETCH SAVED CONTACTS
 try {
@@ -180,6 +183,7 @@ try {
     exit('Unable to load contacts.');
 }
 
+
 $userName = !empty($currentUser['display_name'])
     ? $currentUser['display_name']
     : $currentUser['phone_number'];
@@ -203,7 +207,8 @@ $userInitial = strtoupper(substr($userName, 0, 1));
     <link rel="stylesheet" href="assests/css/responsive.css">
 
     <style>
-        /* EXTRA NAVIGATION OPTIONS - ORIGINAL DARK THEME */
+
+        /* GENERAL NAVIGATION */
 
         .nav-sidebar {
             overflow-y: auto;
@@ -221,6 +226,41 @@ $userInitial = strtoupper(substr($userName, 0, 1));
         .nav-item {
             flex-shrink: 0;
         }
+
+        .nav-bottom {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            padding-bottom: 12px;
+        }
+
+        .nav-bottom .nav-item {
+            border: none;
+            cursor: pointer;
+        }
+
+        .nav-bottom .profile {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #202c33;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #00a884;
+            font-size: 16px;
+        }
+
+        .nav-bottom .profile img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+
+        /* SECTION PANELS */
 
         .section-panel {
             width: 100%;
@@ -266,11 +306,143 @@ $userInitial = strtoupper(substr($userName, 0, 1));
             margin-bottom: 10px;
         }
 
+
+        /* PROFILE */
+
+        .profile-card {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 35px 20px;
+        }
+
+        .profile-large {
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            overflow: hidden;
+            background: #202c33;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #00a884;
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+
+        .profile-large img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .profile-name {
+            color: #e9edef;
+            font-size: 22px;
+            margin-bottom: 8px;
+        }
+
+        .profile-phone {
+            color: #8696a0;
+            font-size: 14px;
+        }
+
+        .profile-details {
+            background: #111b21;
+            border-radius: 12px;
+            padding: 22px;
+            margin-top: 15px;
+        }
+
+        .profile-detail {
+            padding: 12px 0;
+        }
+
+        .profile-detail:not(:last-child) {
+            border-bottom: 1px solid #202c33;
+        }
+
+        .profile-detail small {
+            display: block;
+            color: #8696a0;
+            font-size: 12px;
+            margin-bottom: 9px;
+        }
+
+        .profile-detail h3 {
+            color: #e9edef;
+            font-size: 15px;
+            font-weight: 500;
+        }
+
+
+        /* SETTINGS */
+
+        .settings-item {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            padding: 18px;
+            background: #111b21;
+            border-radius: 12px;
+            margin-bottom: 12px;
+            transition: background 0.2s;
+        }
+
+        .settings-item:hover {
+            background: #202c33;
+        }
+
+        .settings-icon {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: #202c33;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            flex-shrink: 0;
+        }
+
+        .settings-item h3 {
+            color: #e9edef;
+            font-size: 15px;
+            margin-bottom: 5px;
+        }
+
+        .settings-item p {
+            color: #8696a0;
+            font-size: 12px;
+        }
+
+        .logout-setting button {
+            background: none;
+            border: none;
+            color: #f15c6d;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 0;
+        }
+
+
         @media (max-height: 600px) {
             .nav-top {
                 gap: 6px;
             }
         }
+
+        @media (max-width: 600px) {
+            .section-header {
+                padding: 20px;
+            }
+
+            .section-content {
+                padding: 18px;
+            }
+        }
+
     </style>
 
 </head>
@@ -278,6 +450,7 @@ $userInitial = strtoupper(substr($userName, 0, 1));
 <body>
 
 <div class="app">
+
 
     <!-- VERTICAL NAVIGATION -->
 
@@ -322,25 +495,40 @@ $userInitial = strtoupper(substr($userName, 0, 1));
 
         </div>
 
+
+        <!-- PROFILE AND SETTINGS NAVIGATION -->
+
         <div class="nav-bottom">
 
-            <div class="profile" title="<?= e($userName) ?>">
+            <button type="button" class="nav-item"
+                data-section="profile" title="Profile">
 
-                <?php if (!empty($currentUser['profile_picture'])): ?>
+                <div class="profile">
 
-                    <img src="<?= e($currentUser['profile_picture']) ?>" alt="Profile">
+                    <?php if (!empty($currentUser['profile_picture'])): ?>
 
-                <?php else: ?>
+                        <img src="<?= e($currentUser['profile_picture']) ?>" alt="Profile">
 
-                    <?= e($userInitial) ?>
+                    <?php else: ?>
 
-                <?php endif; ?>
+                        <?= e($userInitial) ?>
 
-            </div>
+                    <?php endif; ?>
+
+                </div>
+
+            </button>
+
+
+            <button type="button" class="nav-item"
+                data-section="settings" title="Settings">
+                ⚙
+            </button>
 
         </div>
 
     </nav>
+
 
 
     <!-- CONTACT SIDEBAR -->
@@ -367,6 +555,7 @@ $userInitial = strtoupper(substr($userName, 0, 1));
             </div>
 
         </div>
+
 
         <?php if ($error): ?>
             <div class="notice error"><?= e($error) ?></div>
@@ -487,6 +676,7 @@ $userInitial = strtoupper(substr($userName, 0, 1));
 
                         </form>
 
+
                         <form method="POST"
                             action="index.php"
                             class="remove-form"
@@ -518,6 +708,7 @@ $userInitial = strtoupper(substr($userName, 0, 1));
     </div>
 
 
+
     <!-- MAIN CONTENT AREA -->
 
     <div class="chat-area" id="mainPanel">
@@ -538,6 +729,7 @@ $userInitial = strtoupper(substr($userName, 0, 1));
             </p>
 
         </div>
+
 
 
         <!-- UPDATES -->
@@ -582,6 +774,7 @@ $userInitial = strtoupper(substr($userName, 0, 1));
         </div>
 
 
+
         <!-- CALLS -->
 
         <div class="section-panel" id="callsPanel" style="display:none;">
@@ -620,6 +813,7 @@ $userInitial = strtoupper(substr($userName, 0, 1));
         </div>
 
 
+
         <!-- CHANNELS -->
 
         <div class="section-panel" id="channelsPanel" style="display:none;">
@@ -642,6 +836,7 @@ $userInitial = strtoupper(substr($userName, 0, 1));
         </div>
 
 
+
         <!-- COMMUNITIES -->
 
         <div class="section-panel" id="communitiesPanel" style="display:none;">
@@ -655,13 +850,14 @@ $userInitial = strtoupper(substr($userName, 0, 1));
 
                 <div class="section-empty">
                     <h3>Bring groups together</h3>
-                    <p>Communities help organize related groups in one place.</p>
+                    <p>Communities help organize related groups.</p>
                     <p style="margin-top:12px;">Community functionality is not connected yet.</p>
                 </div>
 
             </div>
 
         </div>
+
 
 
         <!-- META AI -->
@@ -686,6 +882,7 @@ $userInitial = strtoupper(substr($userName, 0, 1));
         </div>
 
 
+
         <!-- GALLERY -->
 
         <div class="section-panel" id="galleryPanel" style="display:none;">
@@ -707,14 +904,205 @@ $userInitial = strtoupper(substr($userName, 0, 1));
 
         </div>
 
+
+
+        <!-- PROFILE PANEL -->
+
+        <div class="section-panel" id="profilePanel" style="display:none;">
+
+            <div class="section-header">
+                <h2>Profile</h2>
+                <span>👤</span>
+            </div>
+
+            <div class="section-content">
+
+                <div class="profile-card">
+
+                    <div class="profile-large">
+
+                        <?php if (!empty($currentUser['profile_picture'])): ?>
+
+                            <img src="<?= e($currentUser['profile_picture']) ?>"
+                                 alt="Profile Picture">
+
+                        <?php else: ?>
+
+                            <?= e($userInitial) ?>
+
+                        <?php endif; ?>
+
+                    </div>
+
+                    <h2 class="profile-name">
+                        <?= e($userName) ?>
+                    </h2>
+
+                    <p class="profile-phone">
+                        <?= e($currentUser['phone_number']) ?>
+                    </p>
+
+                </div>
+
+
+                <div class="profile-details">
+
+                    <div class="profile-detail">
+
+                        <small>YOUR NAME</small>
+
+                        <h3><?= e($userName) ?></h3>
+
+                    </div>
+
+
+                    <div class="profile-detail">
+
+                        <small>PHONE NUMBER</small>
+
+                        <h3><?= e($currentUser['phone_number']) ?></h3>
+
+                    </div>
+
+
+                    <div class="profile-detail">
+
+                        <small>ABOUT</small>
+
+                        <h3>Hey there! I am using WhatsApp.</h3>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- SETTINGS PANEL -->
+
+        <div class="section-panel" id="settingsPanel" style="display:none;">
+
+            <div class="section-header">
+                <h2>Settings</h2>
+                <span>⚙</span>
+            </div>
+
+            <div class="section-content">
+
+
+                <div class="settings-item">
+
+                    <div class="settings-icon">👤</div>
+
+                    <div>
+                        <h3>Account</h3>
+                        <p>Manage your account information</p>
+                    </div>
+
+                </div>
+
+
+                <div class="settings-item">
+
+                    <div class="settings-icon">🔒</div>
+
+                    <div>
+                        <h3>Privacy</h3>
+                        <p>Control who can see your information</p>
+                    </div>
+
+                </div>
+
+
+                <div class="settings-item">
+
+                    <div class="settings-icon">💬</div>
+
+                    <div>
+                        <h3>Chats</h3>
+                        <p>Chat settings and preferences</p>
+                    </div>
+
+                </div>
+
+
+                <div class="settings-item">
+
+                    <div class="settings-icon">🔔</div>
+
+                    <div>
+                        <h3>Notifications</h3>
+                        <p>Manage message and call notifications</p>
+                    </div>
+
+                </div>
+
+
+                <div class="settings-item">
+
+                    <div class="settings-icon">📁</div>
+
+                    <div>
+                        <h3>Storage and Data</h3>
+                        <p>Manage storage and data usage</p>
+                    </div>
+
+                </div>
+
+
+                <div class="settings-item">
+
+                    <div class="settings-icon">❔</div>
+
+                    <div>
+                        <h3>Help</h3>
+                        <p>Help center and contact support</p>
+                    </div>
+
+                </div>
+
+
+                <div class="settings-item logout-setting">
+
+                    <div class="settings-icon">↪</div>
+
+                    <div>
+
+                        <form action="auth/logout.php" method="POST">
+
+                            <input type="hidden" name="csrf_token"
+                                value="<?= e(csrf_token()) ?>">
+
+                            <button type="submit">
+                                Logout
+                            </button>
+
+                        </form>
+
+                        <p>Log out of your account</p>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+
     </div>
 
 </div>
 
 
+
 <!-- JAVASCRIPT -->
 
 <script>
+
 
 // CONTACT SEARCH
 
@@ -743,6 +1131,7 @@ if (searchInput) {
 }
 
 
+
 // NAVIGATION
 
 const navButtons = document.querySelectorAll('.nav-item');
@@ -751,17 +1140,32 @@ const sidebar = document.getElementById('chatSidebar');
 const mainPanel = document.getElementById('mainPanel');
 
 const sections = {
+
     chats: document.getElementById('chatWelcome'),
+
     updates: document.getElementById('updatesPanel'),
+
     calls: document.getElementById('callsPanel'),
+
     channels: document.getElementById('channelsPanel'),
+
     communities: document.getElementById('communitiesPanel'),
+
     meta: document.getElementById('metaPanel'),
-    gallery: document.getElementById('galleryPanel')
+
+    gallery: document.getElementById('galleryPanel'),
+
+    profile: document.getElementById('profilePanel'),
+
+    settings: document.getElementById('settingsPanel')
+
 };
 
 
+
 function showSection(section) {
+
+    // UPDATE ACTIVE NAVIGATION
 
     navButtons.forEach(function (button) {
 
@@ -771,6 +1175,7 @@ function showSection(section) {
         );
 
     });
+
 
     // HIDE ALL CONTENT PANELS
 
@@ -782,18 +1187,22 @@ function showSection(section) {
 
     });
 
-    // SHOW SELECTED SECTION
+
+    // SHOW CONTACT SIDEBAR ONLY FOR CHATS
 
     sidebar.style.display = section === 'chats' ? 'flex' : 'none';
+
+
+    // SHOW SELECTED PANEL
 
     mainPanel.style.display = 'flex';
 
     if (sections[section]) {
-        sections[section].style.display =
-            section === 'chats' ? 'flex' : 'flex';
+        sections[section].style.display = 'flex';
     }
 
 }
+
 
 
 // NAVIGATION BUTTON EVENTS
@@ -807,6 +1216,7 @@ navButtons.forEach(function (button) {
     });
 
 });
+
 
 </script>
 
